@@ -37,6 +37,7 @@ interface DriveFile {
   id: string;
   name?: string;
   headRevisionId?: string;
+  md5Checksum?: string;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -76,6 +77,11 @@ export function createDrive(token: TokenSource): Remote {
     } while (page);
     return files;
   }
+  /** Tells whether the file changed. The checksum stands in if Drive gives no revision. */
+  const stamp = async (id: string) => {
+    const f = await json<DriveFile>(`${API}/${id}?fields=headRevisionId,md5Checksum`);
+    return f.headRevisionId ?? f.md5Checksum ?? '';
+  };
   const wardrobeFile = async () => (await list(`name = '${WARDROBE}'`))[0];
 
   async function create(name: string, data: Blob) {
@@ -102,9 +108,9 @@ export function createDrive(token: TokenSource): Remote {
     async read() {
       const file = await wardrobeFile();
       if (!file) return null;
-      const { headRevisionId } = await json<DriveFile>(`${API}/${file.id}?fields=headRevisionId`);
+      const revision = await stamp(file.id);
       const saved = await (await call(`${API}/${file.id}?alt=media`)).text();
-      return { wardrobe: merge(readWardrobe(saved), emptyWardrobe()), revision: headRevisionId ?? '' };
+      return { wardrobe: merge(readWardrobe(saved), emptyWardrobe()), revision };
     },
     async write(w, revision) {
       const file = await wardrobeFile();
@@ -113,8 +119,7 @@ export function createDrive(token: TokenSource): Remote {
         await create(WARDROBE, new Blob([text(w)], { type: 'application/json' }));
         return true;
       }
-      const { headRevisionId } = await json<DriveFile>(`${API}/${file.id}?fields=headRevisionId`);
-      if (headRevisionId !== revision) return false;
+      if ((await stamp(file.id)) !== revision) return false;
       const saved = await json<DriveFile>(`${UPLOAD}/${file.id}?uploadType=media&fields=headRevisionId`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: text(w) });
       if (revision && saved.headRevisionId) await rescue(file.id, revision, saved.headRevisionId, w);
       return true;

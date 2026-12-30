@@ -98,6 +98,18 @@ it('leaves both sides alone when the Drive file is damaged', async () => {
   expect(google.find('wardrobe')[0].revisions.at(-1)!.data.toString()).toBe('{"app":"everworn"');
 });
 
+it('keeps saving, and still notices other devices, when Drive gives no revisions', async () => {
+  google.givesRevisions = false;
+  await addPiece('a');
+  await syncOnce(drive());
+  await db.items.update('a', { favourite: true });
+  await syncOnce(drive());
+  expect(google.wardrobe().items[0].favourite).toBe(true);
+  const there = (await drive().read())!;
+  google.save(JSON.stringify({ ...there.wardrobe, items: [...there.wardrobe.items, item('late')] }));
+  expect(await drive().write(there.wardrobe, there.revision)).toBe(false);
+});
+
 it('deletes every hidden file, and the wardrobe last', async () => {
   await addPiece('a');
   await syncOnce(drive());

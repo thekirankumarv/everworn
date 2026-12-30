@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /** An in-memory copy of the parts of Google sign-in and Drive that Everworn uses. */
 interface File {
   id: string;
@@ -16,6 +18,8 @@ const json = (body: unknown, status = 200): Reply => ({ status, body: JSON.strin
 export class FakeGoogle {
   files: File[] = [];
   revoked = false;
+  /** Whether Drive reports a revision for each file. */
+  givesRevisions = true;
   scope = 'openid email https://www.googleapis.com/auth/drive.appdata';
   sub = 'person-1';
   email = 'person@example.com';
@@ -44,7 +48,7 @@ export class FakeGoogle {
     if (headers.authorization !== 'Bearer drive-token') return json({}, 401);
     const [, id, revisions, rev] = /\/files(?:\/([^/]+))?(?:\/(revisions)(?:\/([^/]+))?)?$/.exec(url.pathname) ?? [];
     const media = url.searchParams.get('alt') === 'media';
-    const view = (f: File) => ({ id: f.id, headRevisionId: f.revisions.at(-1)?.id, name: f.name });
+    const view = (f: File) => ({ id: f.id, headRevisionId: this.givesRevisions ? f.revisions.at(-1)?.id : undefined, md5Checksum: createHash('md5').update(f.revisions.at(-1)?.data ?? '').digest('hex'), name: f.name });
     const raw = (r?: File['revisions'][number]): Reply => (r ? { status: 200, body: r.data, type: r.type } : json({}, 404));
 
     const named = /^name = '(.+)'$/.exec(url.searchParams.get('q') ?? '')?.[1];
