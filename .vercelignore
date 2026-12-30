@@ -4,3 +4,4 @@ playwright-report
 /public/models/ort-*
 /public/sw.js
 /public/cutout.worker.js
+/docs
