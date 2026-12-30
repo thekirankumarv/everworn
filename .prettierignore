@@ -1,0 +1,7 @@
+public
+docs
+next-env.d.ts
+package-lock.json
+README.md
+AGENTS.md
+src/lib/logo.json

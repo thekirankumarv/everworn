@@ -1,32 +1,188 @@
-.top { position: fixed; inset: 0 0 auto; z-index: 20; height: var(--nav); padding: 0 var(--edge); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-.top::before { content: ''; position: absolute; inset: 0 0 -1rem; z-index: -1; pointer-events: none; backdrop-filter: blur(14px); mask: linear-gradient(#000 45%, transparent); }
-.brand { font-family: var(--display); font-weight: 640; font-stretch: 80%; font-size: 1.6rem; letter-spacing: -0.035em; justify-self: start; display: inline-flex; align-items: center; gap: 0.55rem; }
-.brand svg { height: 2.1rem; width: auto; flex: none; margin-top: -0.35rem; }
-.links { display: flex; padding: 0.25rem; border-radius: 999px; background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(18px) saturate(1.5); }
-.links a { padding: 0.5rem 1.1rem; border-radius: 999px; font-weight: 500; transition: background 0.3s, color 0.3s; }
-.links a svg { display: none; }
-.links a:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
-.links a[aria-current] { background: var(--ink); color: var(--paper); }
-.actions { display: flex; gap: 0.6rem; justify-self: end; align-items: center; }
-.round { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(18px); transition: transform 0.6s var(--ease); }
-.round:hover { transform: rotate(60deg); }
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: var(--nav);
+  padding: 0 var(--edge);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.top::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -1rem;
+  z-index: -1;
+  pointer-events: none;
+  backdrop-filter: blur(14px);
+  mask: linear-gradient(#000 45%, transparent);
+}
+/* Once the page scrolls, the bar needs a backing or text shows through the logo. */
+@supports (animation-timeline: scroll()) {
+  .top::before {
+    background: linear-gradient(var(--chalk) 40%, transparent) 0 0 / 100% 0 no-repeat;
+    animation: back linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 5rem;
+  }
+  @keyframes back {
+    to {
+      background-size: 100% 100%;
+    }
+  }
+}
+.brand {
+  font-family: var(--display);
+  font-weight: 640;
+  font-stretch: 80%;
+  font-size: 1.6rem;
+  letter-spacing: -0.035em;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.brand svg {
+  height: 2.1rem;
+  width: auto;
+  flex: none;
+  margin-top: -0.35rem;
+}
+.links {
+  display: flex;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+.links a {
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 500;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.links a svg {
+  display: none;
+}
+.links a:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.links a[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.actions {
+  display: flex;
+  gap: 0.6rem;
+  justify-self: end;
+  align-items: center;
+}
+.round {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  backdrop-filter: blur(18px);
+  transition: transform 0.6s var(--ease);
+}
+.round:hover {
+  transform: rotate(60deg);
+}
 /* The profile picture replaces the cog once Drive is connected. */
-.me { position: relative; display: grid; border-radius: 50%; box-shadow: 0 0 0 2px var(--paper); transition: transform 0.35s var(--ease); }
-.me:hover { transform: scale(1.06); }
-.dot { position: absolute; right: -1px; top: -1px; width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--madder); border: 2px solid var(--paper); }
-.actions .add { min-height: 2.75rem; }
-.tabs { display: none; }
+.me {
+  position: relative;
+  display: grid;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--paper);
+  transition: transform 0.35s var(--ease);
+}
+.me:hover {
+  transform: scale(1.06);
+}
+.dot {
+  position: absolute;
+  right: -1px;
+  top: -1px;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background: var(--madder);
+  border: 2px solid var(--paper);
+}
+.actions .add {
+  min-height: 2.75rem;
+}
+.tabs {
+  display: none;
+}
 
-@media (max-width: 900px) and (min-width: 761px) { .links a { padding: 0.5rem 0.75rem; } .actions .add { font-size: 0; gap: 0; padding: 0; width: 2.75rem; } }
+@media (max-width: 900px) and (min-width: 761px) {
+  .links a {
+    padding: 0.5rem 0.75rem;
+  }
+  .actions .add {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    width: 2.75rem;
+  }
+}
 
 @media (max-width: 760px) {
-  .top { grid-template-columns: 1fr auto; }
-  .links, .actions .add { display: none; }
-  .tabs { position: fixed; inset: auto 0 0; z-index: 20; height: var(--tabs); padding: 0 0.5rem env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; justify-items: center; background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(22px) saturate(1.6); }
-  .tabs a:not(.plus) { display: grid; justify-items: center; gap: 0.15rem; min-width: 3.5rem; padding: 0.4rem 0; font-size: 0.75rem; font-weight: 500; color: var(--soft); }
-  .tabs a svg { transition: transform 0.4s var(--ease); }
-  .tabs a[aria-current] { color: var(--ink); }
-  .tabs a[aria-current] svg { transform: translateY(-2px) scale(1.12); }
-  .plus { width: 3.4rem; height: 3.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--paper); transition: transform 0.35s var(--ease); }
-  .plus:active { transform: scale(0.9) rotate(90deg); }
+  .top {
+    grid-template-columns: 1fr auto;
+  }
+  .links,
+  .actions .add {
+    display: none;
+  }
+  .tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    height: var(--tabs);
+    padding: 0 0.5rem env(safe-area-inset-bottom);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    justify-items: center;
+    background: color-mix(in srgb, var(--paper) 82%, transparent);
+    backdrop-filter: blur(22px) saturate(1.6);
+  }
+  .tabs a:not(.plus) {
+    display: grid;
+    justify-items: center;
+    gap: 0.15rem;
+    min-width: 3.5rem;
+    padding: 0.4rem 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--soft);
+  }
+  .tabs a svg {
+    transition: transform 0.4s var(--ease);
+  }
+  .tabs a[aria-current] {
+    color: var(--ink);
+  }
+  .tabs a[aria-current] svg {
+    transform: translateY(-2px) scale(1.12);
+  }
+  .plus {
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--paper);
+    transition: transform 0.35s var(--ease);
+  }
+  .plus:active {
+    transform: scale(0.9) rotate(90deg);
+  }
 }

@@ -6,7 +6,6 @@ export interface Lch {
 
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 
-/** sRGB hex to OKLCH. */
 export function toLch(hex: string): Lch {
   const n = parseInt(hex.slice(1), 16);
   const r = linear(((n >> 16) & 255) / 255);
@@ -36,7 +35,11 @@ export function distance(a: string, b: string) {
   const x = toLch(a);
   const y = toLch(b);
   const rad = Math.PI / 180;
-  return Math.hypot(x.l - y.l, x.c * Math.cos(x.h * rad) - y.c * Math.cos(y.h * rad), x.c * Math.sin(x.h * rad) - y.c * Math.sin(y.h * rad));
+  return Math.hypot(
+    x.l - y.l,
+    x.c * Math.cos(x.h * rad) - y.c * Math.cos(y.h * rad),
+    x.c * Math.sin(x.h * rad) - y.c * Math.sin(y.h * rad),
+  );
 }
 
 /** 0 (clash) to 1 (easy match). */
@@ -52,11 +55,37 @@ export function harmony(a: string, b: string) {
 }
 
 const NAMES: [string, string][] = [
-  ['Black', '#141414'], ['Charcoal', '#3c3f44'], ['Grey', '#8b8d90'], ['Silver', '#c4c6c8'], ['White', '#f7f7f5'], ['Cream', '#efe6d0'],
-  ['Beige', '#d3bd9a'], ['Tan', '#b58a5a'], ['Brown', '#6b4226'], ['Rust', '#a5522f'], ['Maroon', '#6a1526'], ['Red', '#c62031'], ['Coral', '#f0705a'],
-  ['Orange', '#e87a1d'], ['Mustard', '#d09a1c'], ['Yellow', '#f2d34a'], ['Olive', '#6b6b2f'], ['Green', '#2e8048'], ['Mint', '#a9dcc3'],
-  ['Teal', '#187a7c'], ['Sky blue', '#8fc1e6'], ['Light blue', '#a3b6c6'], ['Slate blue', '#5f7387'], ['Blue', '#2b62c0'], ['Navy', '#1d2747'], ['Purple', '#67379a'], ['Lavender', '#bba9dc'],
-  ['Pink', '#ee9fbd'], ['Magenta', '#c2267d'],
+  ['Black', '#141414'],
+  ['Charcoal', '#3c3f44'],
+  ['Grey', '#8b8d90'],
+  ['Silver', '#c4c6c8'],
+  ['White', '#f7f7f5'],
+  ['Cream', '#efe6d0'],
+  ['Beige', '#d3bd9a'],
+  ['Beige', '#d8cabb'],
+  ['Tan', '#b58a5a'],
+  ['Brown', '#6b4226'],
+  ['Dark brown', '#3b2820'],
+  ['Rust', '#a5522f'],
+  ['Maroon', '#6a1526'],
+  ['Red', '#c62031'],
+  ['Coral', '#f0705a'],
+  ['Orange', '#e87a1d'],
+  ['Mustard', '#d09a1c'],
+  ['Yellow', '#f2d34a'],
+  ['Olive', '#6b6b2f'],
+  ['Green', '#2e8048'],
+  ['Mint', '#a9dcc3'],
+  ['Teal', '#187a7c'],
+  ['Sky blue', '#8fc1e6'],
+  ['Light blue', '#a3b6c6'],
+  ['Slate blue', '#5f7387'],
+  ['Blue', '#2b62c0'],
+  ['Navy', '#1d2747'],
+  ['Purple', '#67379a'],
+  ['Lavender', '#bba9dc'],
+  ['Pink', '#ee9fbd'],
+  ['Magenta', '#c2267d'],
 ];
 
 export function colourName(hex: string) {

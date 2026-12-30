@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { colourName, distance, harmony } from './colour';
-import { outfits, planTrip, readBrief, seasonNow, swaps } from './stylist';
+import { readBrief, seasonNow } from './brief';
+import { outfits, planTrip, swaps } from './stylist';
 import type { Item } from './types';
 import { costPerWear, duplicates, gaps, lookalikes, search, suggestName, unworn } from './wardrobe';
 
 let n = 0;
 const item = (p: Partial<Item>): Item => ({
-  id: `i${++n}`, name: 'Item', category: 'top', kind: 'shirt', colour: '#ffffff', pattern: 'plain', fabric: 'cotton',
-  seasons: ['summer', 'winter'], occasions: ['casual', 'dinner'], favourite: false, inLaundry: false, worn: [], createdAt: '2026-01-01', ...p,
+  id: `i${++n}`,
+  name: 'Item',
+  category: 'top',
+  kind: 'shirt',
+  colour: '#ffffff',
+  pattern: 'plain',
+  fabric: 'cotton',
+  seasons: ['summer', 'winter'],
+  occasions: ['casual', 'dinner'],
+  favourite: false,
+  inLaundry: false,
+  worn: [],
+  createdAt: '2026-01-01',
+  ...p,
 });
 
 const closet = () => [
@@ -24,6 +37,8 @@ describe('colour', () => {
     expect(colourName('#1c2648')).toBe('Navy');
     expect(colourName('#fafafa')).toBe('White');
     expect(colourName('#c5202f')).toBe('Red');
+    expect(colourName('#3a2620')).toBe('Dark brown');
+    expect(colourName('#d8cabb')).toBe('Beige');
   });
   it('is zero distance from itself and larger across hues', () => {
     expect(distance('#c62031', '#c62031')).toBeCloseTo(0);
@@ -45,7 +60,9 @@ describe('wardrobe', () => {
     expect(search(items, { category: 'shoes' }).map((i) => i.id)).toEqual(['boots']);
   });
   it('suggests a readable name', () => {
-    expect(suggestName({ colour: '#1d2747', pattern: 'striped', fabric: 'linen', kind: 'Shirt' })).toBe('Navy striped linen shirt');
+    expect(suggestName({ colour: '#1d2747', pattern: 'striped', fabric: 'linen', kind: 'Shirt' })).toBe(
+      'Navy striped linen shirt',
+    );
   });
   it('flags near-identical items only', () => {
     const twin = item({ id: 'navy2', colour: '#1f2a4b' });
@@ -74,7 +91,9 @@ describe('stylist', () => {
   });
   it('leaves out laundry and unsuitable items', () => {
     const items = closet().map((i) => (i.id === 'white' ? { ...i, inLaundry: true } : i));
-    expect(outfits(items, { occasion: 'casual', season: 'summer' }, 10).flatMap((o) => o.itemIds)).not.toContain('white');
+    expect(outfits(items, { occasion: 'casual', season: 'summer' }, 10).flatMap((o) => o.itemIds)).not.toContain(
+      'white',
+    );
     expect(outfits(items, { occasion: 'wedding', season: 'summer' })).toEqual([]);
   });
   it('plans every trip day, reuses pieces and varies the first piece', () => {
@@ -84,7 +103,9 @@ describe('stylist', () => {
     plan.days.slice(1).forEach((d, i) => expect(d.itemIds[0]).not.toBe(plan.days[i].itemIds[0]));
   });
   it('reports occasions it cannot dress', () => {
-    expect(planTrip(closet(), { days: 2, season: 'winter', occasions: ['casual', 'wedding'] }).missing).toEqual(['wedding']);
+    expect(planTrip(closet(), { days: 2, season: 'winter', occasions: ['casual', 'wedding'] }).missing).toEqual([
+      'wedding',
+    ]);
   });
 });
 
@@ -98,12 +119,17 @@ describe('advice', () => {
     expect([0, 3, 7, 11].map(seasonNow)).toEqual(['winter', 'summer', 'monsoon', 'winter']);
   });
   it('offers swaps from the same category only', () => {
-    expect(swaps(closet(), ['white', 'jeans', 'boots'], 'white', { occasion: 'casual', season: 'summer' }).map((i) => i.id)).toEqual(['navy']);
+    expect(
+      swaps(closet(), ['white', 'jeans', 'boots'], 'white', { occasion: 'casual', season: 'summer' }).map((i) => i.id),
+    ).toEqual(['navy']);
     expect(swaps(closet(), ['white', 'jeans', 'boots'], 'boots', { occasion: 'casual', season: 'summer' })).toEqual([]);
   });
   it('spots gaps for occasions already dressed for', () => {
     const items = [...closet(), item({ occasions: ['office'] })];
-    expect(gaps(items)).toEqual([{ occasion: 'office', need: 'bottoms or a dress' }, { occasion: 'office', need: 'shoes' }]);
+    expect(gaps(items)).toEqual([
+      { occasion: 'office', need: 'bottoms or a dress' },
+      { occasion: 'office', need: 'shoes' },
+    ]);
   });
   it('finds what a new buy would repeat', () => {
     expect(lookalikes(closet(), 'top', '#1f2a4b').map((m) => m.item.id)).toEqual(['navy']);

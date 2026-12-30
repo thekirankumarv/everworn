@@ -13,22 +13,47 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const fits = (page: Page) => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+const fits = (page: Page) =>
+  expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
 /** A separate browser signed in to the stand-in Google account. */
 async function device(browser: Browser, options: BrowserContextOptions, google: FakeGoogle) {
   const context = await browser.newContext({ ...options, serviceWorkers: 'block' });
   const line = { off: false, known: false };
   const who = () => ({ sub: google.sub, email: google.email, name: google.name, picture: google.picture });
-  await context.route('**/api/auth/status', (r) => r.fulfill({ json: { available: true, ...(line.known && { known: who() }) } }));
-  await context.route('https://lh3.googleusercontent.com/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#b4233c"/></svg>' }));
-  await context.route('**/api/auth/token', (r) => r.fulfill(google.revoked ? { status: 401, json: {} } : { json: { accessToken: 'drive-token', expiresIn: 3600, ...who() } }));
+  await context.route('**/api/auth/status', (r) =>
+    r.fulfill({ json: { available: true, ...(line.known && { known: who() }) } }),
+  );
+  await context.route('https://lh3.googleusercontent.com/**', (r) =>
+    r.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#b4233c"/></svg>',
+    }),
+  );
+  await context.route('**/api/auth/token', (r) =>
+    r.fulfill(
+      google.revoked ? { status: 401, json: {} } : { json: { accessToken: 'drive-token', expiresIn: 3600, ...who() } },
+    ),
+  );
   await context.route('https://www.googleapis.com/**', async (r) => {
     if (line.off) return r.abort();
     const q = r.request();
-    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    if (q.method() === 'OPTIONS')
+      return r.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+          'access-control-allow-methods': '*',
+        },
+      });
     const a = google.handle(q.method(), q.url(), await q.allHeaders(), q.postDataBuffer() ?? Buffer.alloc(0));
-    await r.fulfill({ status: a.status, body: a.body, contentType: a.type, headers: { 'access-control-allow-origin': '*' } });
+    await r.fulfill({
+      status: a.status,
+      body: a.body,
+      contentType: a.type,
+      headers: { 'access-control-allow-origin': '*' },
+    });
   });
   const page = await context.newPage();
   watch(page);
@@ -82,7 +107,9 @@ test('uses a reply pasted from an AI app for looks and packing', async ({ page }
   await page.goto('/trips');
   await page.getByPlaceholder('Where to?').fill('Coorg');
   await page.getByText('Plan it with AI').click();
-  await page.getByLabel('Paste the reply').fill('{"days":[{"day":1,"occasion":"travel","pieces":[2,3]}],"extras":["Umbrella"]}');
+  await page
+    .getByLabel('Paste the reply')
+    .fill('{"days":[{"day":1,"occasion":"travel","pieces":[2,3]}],"extras":["Umbrella"]}');
   await expect(page.getByRole('heading', { name: 'Coorg' })).toBeVisible();
   await page.getByRole('button', { name: 'Umbrella' }).click();
   await expect(page.getByText('1 of 3 packed')).toBeVisible();
@@ -159,13 +186,30 @@ test('never copies one person’s wardrobe to another account by itself', async 
 
 test('irons a photo only after a choice, and keeps the original', async ({ page }) => {
   await page.goto('/settings');
-  await page.evaluate(() => { localStorage.setItem('everworn.geminiKey', 'k'.repeat(30)); });
+  await page.evaluate(() => {
+    localStorage.setItem('everworn.geminiKey', 'k'.repeat(30));
+  });
   let paid = 0;
   await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
     if (!r.request().url().endsWith('/interactions')) return r.fulfill({ status: 500, json: {} });
     paid++;
     const { readFile } = await import('node:fs/promises');
-    await r.fulfill({ json: { steps: [{ type: 'model_output', content: [{ type: 'image', mime_type: 'image/jpeg', data: (await readFile('e2e/fixtures/jeans-on-carpet.jpg')).toString('base64') }] }] } });
+    await r.fulfill({
+      json: {
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'image',
+                mime_type: 'image/jpeg',
+                data: (await readFile('e2e/fixtures/jeans-on-carpet.jpg')).toString('base64'),
+              },
+            ],
+          },
+        ],
+      },
+    });
   });
   await page.reload();
   await unfold(page, 'AI assistant');
@@ -235,11 +279,19 @@ test('connects an AI, shows it while folded, and uses it', async ({ page }) => {
   const asked: { key?: string; model: string }[] = [];
   await page.route('https://openrouter.ai/**', async (r) => {
     const q = r.request();
-    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    if (q.method() === 'OPTIONS')
+      return r.fulfill({
+        status: 204,
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      });
     const key = (await q.allHeaders()).authorization;
     asked.push({ key, model: q.postDataJSON().model });
     const good = key === `Bearer good-${'k'.repeat(20)}`;
-    await r.fulfill({ status: good ? 200 : 401, headers: { 'access-control-allow-origin': '*' }, json: good ? { choices: [{ message: { content: '{"looks":[]}' } }] } : { error: {} } });
+    await r.fulfill({
+      status: good ? 200 : 401,
+      headers: { 'access-control-allow-origin': '*' },
+      json: good ? { choices: [{ message: { content: '{"looks":[]}' } }] } : { error: {} },
+    });
   });
   await page.goto('/settings');
   const section = page.locator('summary', { hasText: 'AI assistant' });
@@ -276,9 +328,20 @@ test('names a new photo with the connected AI', async ({ page }) => {
   const sent: { mimeType: string; data: string }[] = [];
   await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
     const q = r.request();
-    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    if (q.method() === 'OPTIONS')
+      return r.fulfill({
+        status: 204,
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      });
     sent.push(q.postDataJSON().contents[0].parts[1].inlineData);
-    await r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { candidates: [{ content: { parts: [{ text: '{"name":"Faded blue jeans","category":"bottom","kind":"jeans"}' }] } }] } });
+    await r.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        candidates: [
+          { content: { parts: [{ text: '{"name":"Faded blue jeans","category":"bottom","kind":"jeans"}' }] } },
+        ],
+      },
+    });
   });
   await page.goto('/add');
   await page.setInputFiles('input[type=file]', 'e2e/fixtures/jeans-on-carpet.jpg');
@@ -291,7 +354,9 @@ test('names a new photo with the connected AI', async ({ page }) => {
   // A cut-out has clear corners, which must arrive white rather than black.
   const corner = await page.evaluate(async (url) => {
     const image = await createImageBitmap(await (await fetch(url)).blob());
-    const g = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')!;
+    const g = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext(
+      '2d',
+    )!;
     g.drawImage(image, 0, 0);
     return [...g.getImageData(1, 1, 1, 1).data];
   }, `data:image/jpeg;base64,${sent[0].data}`);

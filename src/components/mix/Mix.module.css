@@ -1,0 +1,405 @@
+@property --a {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8fa9c4;
+}
+@property --b {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8fa9c4;
+}
+
+/* The room takes the colour of the top above the waist and of the bottoms below it. */
+.mix {
+  position: relative;
+  height: max(100svh, 40rem);
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    --a 0.7s ease,
+    --b 0.7s ease;
+  background:
+    radial-gradient(60% 55% at 50% 40%, rgb(255 255 255 / 0.55), transparent 75%),
+    linear-gradient(
+      oklch(from var(--a) 0.91 calc(c * 0.4) h),
+      oklch(from var(--a) 0.86 calc(c * 0.55) h) 42%,
+      oklch(from var(--b) 0.84 calc(c * 0.55) h) 62%,
+      oklch(from var(--b) 0.78 calc(c * 0.7) h)
+    );
+}
+.tabs {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--nav) + 1rem);
+  left: var(--edge);
+}
+
+.verdict {
+  position: absolute;
+  z-index: -1;
+  inset: 24% clamp(9rem, 14vw, 14rem) auto var(--edge);
+  display: flex;
+  justify-content: space-between;
+  font: 640 8vw/0.85 var(--display);
+  font-stretch: 75%;
+  letter-spacing: -0.05em;
+  color: oklch(from var(--a) 0.99 calc(c * 0.2) h / 0.8);
+  animation: rise 0.7s var(--ease) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+  }
+}
+
+.body {
+  position: absolute;
+  inset: calc(var(--nav) + 0.5rem) 0 4.25rem;
+  display: grid;
+  grid-template-rows: 37fr 49fr 16fr;
+}
+.body[data-dress='true'] {
+  grid-template-rows: 86fr 16fr;
+}
+.strip {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+}
+.strip[data-kind='top'] {
+  z-index: 2;
+  margin-bottom: -3.2svh;
+}
+.strip[data-kind='shoes'] {
+  z-index: 3;
+  margin-top: -2.5svh;
+}
+.track {
+  --slide: clamp(11rem, 19vw, 18rem);
+  height: calc(100% + 3rem);
+  margin-block: -1.5rem;
+  padding-block: 1.5rem;
+  display: flex;
+  overflow: auto hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  padding-inline: calc(50% - var(--slide) / 2);
+  mask: linear-gradient(90deg, transparent 22%, #000 32%, #000 68%, transparent 78%);
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.strip[data-kind='shoes'] .track {
+  --slide: clamp(8rem, 13vw, 12rem);
+}
+@media (min-width: 961px) {
+  .strip:not([data-kind='shoes']) .track button {
+    width: 130%;
+    margin-inline: -15%;
+  }
+}
+.track li {
+  flex: 0 0 var(--slide);
+  height: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.track button {
+  width: 100%;
+  height: 100%;
+}
+.track img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.3;
+  transform: scale(0.72);
+  filter: saturate(0.6);
+  transition:
+    transform 0.5s var(--ease),
+    opacity 0.4s,
+    filter 0.4s;
+}
+.strip[data-kind='top'] img {
+  object-position: 50% 100%;
+  transform-origin: 50% 100%;
+}
+.strip[data-kind='bottom'] img {
+  object-position: 50% 0;
+  transform-origin: 50% 0;
+}
+.track li[data-on='true'] img {
+  opacity: 1;
+  transform: none;
+  filter: drop-shadow(0 1rem 1rem rgb(23 22 43 / 0.28));
+}
+.strip[data-locked='true'] .track {
+  overflow: hidden;
+}
+.strip[data-locked='true'] li:not([data-on='true']) img {
+  opacity: 0;
+}
+
+.steer {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  width: min(48rem, 46vw);
+  translate: -50% -50%;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.steer button {
+  pointer-events: auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--paper) 62%, transparent);
+  backdrop-filter: blur(14px);
+  transition:
+    transform 0.35s var(--ease),
+    background 0.25s,
+    color 0.25s,
+    opacity 0.25s;
+}
+.steer button:nth-child(2) {
+  order: 3;
+  margin-left: 0.4rem;
+}
+.steer button:first-child {
+  margin-right: auto;
+}
+.steer button:hover {
+  background: var(--paper);
+}
+.steer button:active {
+  transform: scale(0.88);
+}
+.steer button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.steer button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--turmeric);
+}
+
+.side {
+  position: absolute;
+  z-index: 5;
+  right: var(--edge);
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 0.7rem;
+}
+.slot {
+  position: relative;
+  width: clamp(5.5rem, 8vw, 7.5rem);
+  aspect-ratio: 1;
+  padding: 0.7rem;
+  border-radius: 1.4rem;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  font-size: 0.9rem;
+  font-weight: 540;
+  line-height: 1.2;
+  background: color-mix(in srgb, var(--paper) 34%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--paper) 75%, transparent);
+  transition:
+    transform 0.4s var(--ease),
+    background 0.3s;
+}
+.slot span {
+  text-transform: capitalize;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+}
+.slot[data-on='true'] {
+  background: color-mix(in srgb, var(--paper) 74%, transparent);
+}
+@media (hover: hover) {
+  .slot:hover {
+    transform: translateX(-5px);
+    background: var(--paper);
+  }
+}
+.slot:active {
+  transform: scale(0.94);
+}
+.slot img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 0.4rem 0.4rem rgb(23 22 43 / 0.22));
+}
+
+.panel {
+  position: absolute;
+  z-index: 5;
+  left: var(--edge);
+  bottom: 5.75rem;
+  width: clamp(12rem, 19vw, 17rem);
+  display: grid;
+  gap: 1.25rem;
+}
+.panel h2 {
+  display: none;
+}
+.panel p {
+  font-size: 1.1rem;
+  min-height: 4.5em;
+  display: grid;
+  align-items: end;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.go {
+  flex: 1 0 100%;
+  min-height: 3.5rem;
+  font-size: 1.1rem;
+}
+.go:hover svg {
+  rotate: 180deg;
+}
+.go svg {
+  transition: rotate 0.5s var(--ease);
+}
+
+.filters {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 1.25rem;
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-inline: var(--edge);
+}
+.filters > * {
+  flex: none;
+}
+.word {
+  text-transform: capitalize;
+}
+.none {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: var(--edge);
+  text-align: center;
+}
+.none h2 {
+  font-size: clamp(2.2rem, 6vw, 4rem);
+}
+
+@media (max-width: 960px) {
+  .mix {
+    height: max(calc(100svh - var(--tabs)), 32rem);
+    margin-bottom: var(--tabs);
+  }
+  .tabs {
+    top: calc(var(--nav) + 0.25rem);
+  }
+  .verdict {
+    display: none;
+  }
+  .body {
+    inset: calc(var(--nav) + 3.25rem) 0 13.25rem;
+  }
+  .track {
+    --slide: 54vw;
+    mask: none;
+  }
+  .strip[data-kind='shoes'] .track {
+    --slide: 30vw;
+  }
+  .steer {
+    width: calc(100% - 1rem);
+  }
+  .steer button:not([aria-pressed]) {
+    display: none;
+  }
+  .steer button[aria-pressed] {
+    margin-left: 0;
+    order: 0;
+  }
+  .side {
+    top: calc(var(--nav) + 4rem);
+    translate: none;
+    right: 0.6rem;
+    gap: 0.45rem;
+  }
+  .slot {
+    width: 3.9rem;
+    padding: 0.4rem;
+    border-radius: 1.05rem;
+    font-size: 0.75rem;
+  }
+  .panel {
+    left: 0;
+    right: 0;
+    bottom: 3.9rem;
+    width: auto;
+    padding-inline: var(--edge);
+    gap: 0.6rem;
+  }
+  .panel h2 {
+    display: block;
+    font-size: 1.9rem;
+    font-stretch: 80%;
+  }
+  .panel p {
+    margin-top: 0.25rem;
+    min-height: 0;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .acts {
+    flex-wrap: nowrap;
+  }
+  .acts > :global(.button) {
+    flex: 1 1 auto;
+    padding-inline: 0.8rem;
+    white-space: nowrap;
+    min-height: 3rem;
+    font-size: 1rem;
+  }
+  .filters {
+    bottom: 0.7rem;
+  }
+  .filters :global(.chip) {
+    min-height: 2.5rem;
+    padding-inline: 0.85rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acts {
+    gap: 0.35rem;
+  }
+  .acts > :global(.button) {
+    gap: 0.35rem;
+    padding-inline: 0.55rem;
+    font-size: 0.92rem;
+  }
+}

@@ -1,0 +1,125 @@
+.week {
+  display: grid;
+  gap: 0.75rem;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 46rem;
+}
+.days button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 7.25rem;
+  padding: 0.6rem 0.2rem;
+  border-radius: 1.3rem;
+  background: color-mix(in srgb, var(--paper) 65%, transparent);
+  transition:
+    background 0.25s,
+    color 0.25s,
+    transform 0.35s var(--ease);
+}
+.days button:hover {
+  background: var(--paper);
+}
+.days button:active {
+  transform: scale(0.95);
+}
+.days button[aria-pressed='true'] {
+  background: var(--indigo);
+  color: var(--paper);
+}
+.days span {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.days b {
+  font: 600 1.45rem/1 var(--display);
+  font-stretch: 84%;
+  font-variant-numeric: tabular-nums;
+}
+.days i {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--turmeric);
+}
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+.place button {
+  min-height: 2.75rem;
+  padding: 0 0.4rem;
+  color: var(--indigo);
+  font-weight: 540;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.place a {
+  font-size: 0.85rem;
+  margin-left: 0.5rem;
+}
+.place a:hover {
+  text-decoration: underline;
+}
+.city {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.city label {
+  flex: 1;
+  max-width: 22rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 65%, transparent);
+}
+.city label:focus-within {
+  box-shadow: 0 0 0 2px var(--indigo);
+}
+.city input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.city input::placeholder {
+  color: var(--soft);
+}
+.city p {
+  flex: 1 0 100%;
+  color: var(--madder);
+}
+@media (max-width: 760px) {
+  .days {
+    gap: 0.25rem;
+  }
+  .days button {
+    min-height: 6.4rem;
+    border-radius: 1rem;
+  }
+  .days span {
+    font-size: 0.82rem;
+  }
+  .days b {
+    font-size: 1.25rem;
+  }
+}

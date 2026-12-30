@@ -4,12 +4,31 @@ import { emptyWardrobe, merge, readWardrobe, type Wardrobe } from './merge';
 
 const at = (n: number) => new Date(Date.UTC(2026, 0, 1, 0, n)).toISOString();
 const now = Date.parse(at(60));
-const item = (id: string, n: number, name = id): StoredItem => ({ id, name, category: 'top', kind: 'shirt', colour: '#112233', pattern: 'plain', fabric: 'cotton', seasons: [], occasions: [], favourite: false, inLaundry: false, worn: [], createdAt: at(0), updatedAt: at(n) });
+const item = (id: string, n: number, name = id): StoredItem => ({
+  id,
+  name,
+  category: 'top',
+  kind: 'shirt',
+  colour: '#112233',
+  pattern: 'plain',
+  fabric: 'cotton',
+  seasons: [],
+  occasions: [],
+  favourite: false,
+  inLaundry: false,
+  worn: [],
+  createdAt: at(0),
+  updatedAt: at(n),
+});
 const has = (over: Partial<Wardrobe>): Wardrobe => ({ ...emptyWardrobe(), ...over });
 
 describe('merge', () => {
   it('keeps pieces from both sides and the newest edit of each', () => {
-    const m = merge(has({ items: [item('a', 1), item('b', 5, 'new')] }), has({ items: [item('b', 2, 'old'), item('c', 1)] }), now);
+    const m = merge(
+      has({ items: [item('a', 1), item('b', 5, 'new')] }),
+      has({ items: [item('b', 2, 'old'), item('c', 1)] }),
+      now,
+    );
     expect(m.items.map((i) => i.name)).toEqual(['a', 'new', 'c']);
   });
   it('gives the same result either way round, even when times tie', () => {
@@ -35,7 +54,12 @@ describe('readWardrobe', () => {
     const w = has({ items: [item('a', 1)] });
     expect(readWardrobe(JSON.stringify(w))).toEqual(w);
   });
-  it.each(['', '{}', JSON.stringify({ ...emptyWardrobe(), items: [{ id: 'x' }] }), JSON.stringify({ ...emptyWardrobe(), version: 2 })])('refuses a damaged file', (t) => {
+  it.each([
+    '',
+    '{}',
+    JSON.stringify({ ...emptyWardrobe(), items: [{ id: 'x' }] }),
+    JSON.stringify({ ...emptyWardrobe(), version: 2 }),
+  ])('refuses a damaged file', (t) => {
     expect(() => readWardrobe(t)).toThrow('nothing was changed');
   });
 });

@@ -1,0 +1,200 @@
+@property --c {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2c3192;
+}
+
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  cursor: pointer;
+  transition:
+    --c 0.8s ease,
+    color 0.5s;
+  background:
+    radial-gradient(75% 60% at 50% 40%, oklch(from var(--c) 0.95 calc(c * 0.3) h), transparent 80%),
+    linear-gradient(oklch(from var(--c) 0.87 calc(c * 0.6) h), oklch(from var(--c) 0.76 calc(c * 0.8) h));
+}
+.story[data-dark='true'] {
+  color: var(--paper);
+  background: radial-gradient(75% 60% at 50% 40%, #4248bd, transparent 80%), linear-gradient(#2c3192, #1b1e5f);
+}
+.bars {
+  position: absolute;
+  z-index: 2;
+  inset: calc(1rem + env(safe-area-inset-top)) var(--edge) auto;
+  display: flex;
+  gap: 0.35rem;
+}
+.bars i {
+  flex: 1;
+  height: 4px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.2;
+  transition: opacity 0.4s;
+}
+.bars i[data-done='true'] {
+  opacity: 0.9;
+}
+.close {
+  position: absolute;
+  z-index: 3;
+  top: calc(1.75rem + env(safe-area-inset-top));
+  right: var(--edge);
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+}
+.scene {
+  position: absolute;
+  inset: 5rem var(--edge) calc(6.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(0.75rem, 2svh, 1.5rem);
+}
+.scene h2 {
+  font-size: clamp(3.6rem, 8vw, 6.5rem);
+  font-stretch: 76%;
+  font-weight: 620;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  max-width: 14ch;
+}
+.scene .huge {
+  font-size: clamp(6.5rem, 19vw, 15rem);
+  font-weight: 660;
+  line-height: 0.8;
+  font-stretch: 76%;
+  letter-spacing: -0.055em;
+  max-width: 100%;
+  padding-bottom: 0.12em;
+}
+.scene p {
+  font-size: clamp(1.1rem, 1.7vw, 1.45rem);
+  line-height: 1.4;
+  max-width: 32rem;
+}
+.scene img {
+  object-fit: contain;
+  filter: drop-shadow(0 1.6rem 1.4rem rgb(23 22 43 / 0.32));
+}
+.hero {
+  position: relative;
+  flex: 0 1 46svh;
+  min-height: 0;
+  max-width: min(80vw, 40rem);
+}
+.count {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  translate: -50% -56%;
+  font: 680 clamp(20rem, 62vw, 50rem)/0.7 var(--display);
+  font-stretch: 75%;
+  letter-spacing: -0.07em;
+  opacity: 0.1;
+}
+.fan {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex: 0 1 36svh;
+  min-height: 0;
+}
+.fan img {
+  width: clamp(6.5rem, 17vw, 15rem);
+  height: 100%;
+  margin-inline: clamp(-1.6rem, -1.5vw, -0.8rem);
+}
+@media (max-width: 760px) {
+  .fan img {
+    width: 30vw;
+    margin-inline: -7.5vw;
+  }
+}
+.duo {
+  display: flex;
+  justify-content: center;
+  flex: 0 1 48svh;
+  min-height: 0;
+}
+.duo img {
+  width: min(42vw, 24rem);
+  height: 100%;
+  margin-inline: -1rem;
+}
+.rank {
+  width: min(100%, 38rem);
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.rank li {
+  display: grid;
+  grid-template-columns: 5rem 1fr auto;
+  gap: 1.25rem;
+  align-items: center;
+  text-align: left;
+  font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+  font-weight: 540;
+}
+.rank img {
+  width: 5rem;
+  height: clamp(4.5rem, 11svh, 7rem);
+}
+.rank b {
+  font: 640 clamp(2.4rem, 5vw, 3.75rem)/1 var(--display);
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+.swatch {
+  flex: 0 1 40svh;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 -2rem 4rem rgb(0 0 0 / 0.18),
+    inset 0 1.5rem 3rem rgb(255 255 255 / 0.22);
+}
+.scene .card {
+  flex: 0 1 58svh;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  border-radius: 1.4rem;
+}
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+.nav {
+  position: absolute;
+  z-index: 3;
+  inset: auto var(--edge) calc(1.5rem + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+}
+.story[data-dark='true'] .nav :global(.button) {
+  background: var(--paper);
+  color: var(--ink);
+}
+.story[data-dark='true'] .nav :global(.button.plain) {
+  background: transparent;
+  color: var(--paper);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.4);
+}

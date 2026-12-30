@@ -31,7 +31,10 @@ export default function Wardrobe() {
   const drag = useRef({ x: 0, t: 0, moved: 0, id: -1 });
 
   const hanging = useMemo(() => (items ?? []).filter((i) => HANGS.includes(i.category)).slice(0, 24), [items]);
-  const found = useMemo(() => search(items ?? [], { query, category, favourites }) as NonNullable<typeof items>, [items, query, category, favourites]);
+  const found = useMemo(
+    () => search(items ?? [], { query, category, favourites }) as NonNullable<typeof items>,
+    [items, query, category, favourites],
+  );
   const used = useMemo(() => CATEGORIES.filter((c) => items?.some((i) => i.category === c)), [items]);
   const current = hanging[Math.min(focus, hanging.length - 1)];
 
@@ -44,10 +47,16 @@ export default function Wardrobe() {
   }, []);
 
   useEffect(() => {
-    if (hanging.length && state.current.at === 0 && state.current.target === null) state.current.target = Math.min(2, hanging.length - 1);
+    if (hanging.length && state.current.at === 0 && state.current.target === null)
+      state.current.target = Math.min(2, hanging.length - 1);
   }, [hanging.length]);
 
-  const goTo = useCallback((i: number) => { state.current.target = Math.max(0, Math.min(hanging.length - 1, i)); }, [hanging.length]);
+  const goTo = useCallback(
+    (i: number) => {
+      state.current.target = Math.max(0, Math.min(hanging.length - 1, i));
+    },
+    [hanging.length],
+  );
   const open = (id: string) => startTransition(() => router.push(`/piece?id=${id}`));
   const perItem = () => Math.max(110, (stage.current?.clientWidth ?? 800) * 0.16);
 
@@ -79,8 +88,9 @@ export default function Wardrobe() {
     if (d.moved > 6 || e.type === 'pointercancel') return;
     const box = stage.current!.getBoundingClientRect();
     const off = (e.clientX - box.left) / box.width - 0.5;
-    if (Math.abs(off) < Math.min(0.32, 170 / box.width)) { if (current) open(current.id); }
-    else goTo(Math.round(r.at) + Math.sign(off));
+    if (Math.abs(off) < Math.min(0.32, 170 / box.width)) {
+      if (current) open(current.id);
+    } else goTo(Math.round(r.at) + Math.sign(off));
   };
 
   const hasSamples = items?.some((i) => i.sample);
@@ -105,17 +115,32 @@ export default function Wardrobe() {
         onPointerUp={up}
         onPointerCancel={up}
       >
-        <div className={s.canvas}>{hanging.length > 0 && <Rail items={hanging} images={images} state={state} onFocus={setFocus} active={visible} calm={calm} />}</div>
+        <div className={s.canvas}>
+          {hanging.length > 0 && (
+            <Rail items={hanging} images={images} state={state} onFocus={setFocus} active={visible} calm={calm} />
+          )}
+        </div>
         {current && (
           <div className={s.caption} key={current.id} aria-live="polite">
             <h1>{current.name}</h1>
-            <button className="button" onClick={() => open(current.id)}>Take it off the rail</button>
+            <div className={s.acts}>
+              {!current.unsorted && (
+                <button className="button plain" onClick={() => router.push(`/style?with=${current.id}`)}>
+                  Style it
+                </button>
+              )}
+              <button className="button" onClick={() => open(current.id)}>
+                Take it off the rail
+              </button>
+            </div>
           </div>
         )}
         {items && !hanging.length && (
           <div className={s.empty}>
             <h1>Your rail is empty</h1>
-            <button className="button" onClick={() => router.push('/add')}>Add your first piece</button>
+            <button className="button" onClick={() => router.push('/add')}>
+              Add your first piece
+            </button>
           </div>
         )}
       </section>
@@ -125,22 +150,58 @@ export default function Wardrobe() {
           <label className={s.search}>
             <Search size={20} aria-hidden />
             <span className="sr">Search your wardrobe</span>
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, colour, fabric or occasion" enterKeyHint="search" />
-            {query && <button onClick={() => setQuery('')} aria-label="Clear search"><X size={18} /></button>}
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by name, colour, fabric or occasion"
+              enterKeyHint="search"
+            />
+            {query && (
+              <button onClick={() => setQuery('')} aria-label="Clear search">
+                <X size={18} />
+              </button>
+            )}
           </label>
           <div className={s.filters}>
-            <button className="chip" aria-pressed={!category && !favourites} onClick={() => { setCategory(undefined); setFavourites(false); }}>All {items?.length ?? ''}</button>
-            <button className={`chip ${s.fav}`} aria-pressed={favourites} onClick={() => setFavourites(!favourites)}><Heart size={16} aria-hidden /> Favourites</button>
-            {used.map((c) => <button key={c} className="chip" aria-pressed={category === c} onClick={() => setCategory(category === c ? undefined : c)}>{CATEGORY_LABEL[c]}</button>)}
+            <button
+              className="chip"
+              aria-pressed={!category && !favourites}
+              onClick={() => {
+                setCategory(undefined);
+                setFavourites(false);
+              }}
+            >
+              All {items?.length ?? ''}
+            </button>
+            <button className={`chip ${s.fav}`} aria-pressed={favourites} onClick={() => setFavourites(!favourites)}>
+              <Heart size={16} aria-hidden /> Favourites
+            </button>
+            {used.map((c) => (
+              <button
+                key={c}
+                className="chip"
+                aria-pressed={category === c}
+                onClick={() => setCategory(category === c ? undefined : c)}
+              >
+                {CATEGORY_LABEL[c]}
+              </button>
+            ))}
           </div>
         </div>
         {hasSamples && (
           <p className={s.samples}>
-            These are sample pieces so you can try things out. <button onClick={clearSamples}>Remove the samples</button>
+            These are sample pieces so you can try things out.{' '}
+            <button onClick={clearSamples}>Remove the samples</button>
           </p>
         )}
-        <ul className={s.grid}>{found.map((i) => <PieceCard key={i.id} item={i} src={images.get(i.id)} morph />)}</ul>
-        {items && items.length > 0 && !found.length && <p className={s.none}>Nothing matches. Try a colour like “navy”, or clear the filters.</p>}
+        <ul className={s.grid}>
+          {found.map((i) => (
+            <PieceCard key={i.id} item={i} src={images.get(i.id)} morph />
+          ))}
+        </ul>
+        {items && items.length > 0 && !found.length && (
+          <p className={s.none}>Nothing matches. Try a colour like “navy”, or clear the filters.</p>
+        )}
       </section>
     </div>
   );

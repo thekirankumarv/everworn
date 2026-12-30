@@ -6,7 +6,22 @@ import { createDrive, SignedOutError } from './drive';
 import { seedSamples } from './samples';
 import { syncOnce } from './sync';
 
-const item = (id: string, over: Partial<StoredItem> = {}): StoredItem => ({ id, name: id, category: 'top', kind: 'shirt', colour: '#112233', pattern: 'plain', fabric: 'cotton', seasons: [], occasions: [], favourite: false, inLaundry: false, worn: [], createdAt: '2026-01-01', ...over });
+const item = (id: string, over: Partial<StoredItem> = {}): StoredItem => ({
+  id,
+  name: id,
+  category: 'top',
+  kind: 'shirt',
+  colour: '#112233',
+  pattern: 'plain',
+  fabric: 'cotton',
+  seasons: [],
+  occasions: [],
+  favourite: false,
+  inLaundry: false,
+  worn: [],
+  createdAt: '2026-01-01',
+  ...over,
+});
 const wipe = () => Promise.all([db.items, db.photos, db.looks, db.trips, db.plans, db.gone].map((t) => t.clear()));
 const picture = (t: string) => pack(new Blob([t], { type: 'image/webp' }));
 
@@ -30,7 +45,8 @@ it('moves pieces and pictures to a second device', async () => {
   await db.items.add(item('sample-x', { sample: '/x.webp' }));
   await syncOnce(drive());
   expect(google.wardrobe().items.map((i: StoredItem) => i.id)).toEqual(['a']);
-  expect(google.find('photo').map((f) => f.name).sort()).toEqual(['photo_a_cutout', 'photo_a_original']);
+  const pictures = google.find('photo').map((f) => f.name);
+  expect(pictures.sort()).toEqual(['photo_a_cutout', 'photo_a_original']);
 
   await wipe();
   await db.items.add(item('sample-y', { sample: '/y.webp' }));

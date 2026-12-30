@@ -10,18 +10,28 @@ type Spot = [left: number, top: number, width: number, height: number, tilt: num
 function spots(cats: Set<Category>): Record<Category, Spot> {
   const layered = cats.has('outerwear');
   return {
-    outerwear: [1, 3, 47, 48, -4, 2],
-    top: layered ? [43, 2, 38, 38, 3, 1] : [8, 3, 52, 44, -3, 3],
+    outerwear: [1, 2, 49, 50, -3, 2],
+    top: layered ? [45, 2, 47, 38, 3, 1] : [8, 3, 52, 44, -3, 3],
     dress: layered ? [38, 6, 46, 76, 2, 1] : [18, 3, 50, 80, -2, 1],
-    bottom: layered ? [44, 38, 40, 58, 2, 3] : [42, 30, 44, 66, 2, 2],
-    shoes: [3, 74, 38, 23, -3, 4],
-    bag: [71, 6, 28, 28, 5, 4],
-    jewellery: [82, 42, 16, 15, 8, 4],
-    accessory: [6, 55, 24, 15, -8, 5],
+    bottom: layered ? [36, 37, 40, 60, 2, 3] : [42, 30, 44, 66, 2, 2],
+    shoes: [2, 75, 36, 22, -3, 4],
+    bag: layered ? [70, 70, 28, 26, 4, 4] : [68, 4, 29, 27, 5, 4],
+    jewellery: [81, 47, 16, 15, 8, 4],
+    accessory: [7, 55, 23, 15, -8, 5],
   };
 }
 
-export default function LookBoard({ items, images, onPick, picked }: { items: StoredItem[]; images: Map<string, string>; onPick?: (i: StoredItem) => void; picked?: string }) {
+export default function LookBoard({
+  items,
+  images,
+  onPick,
+  picked,
+}: {
+  items: StoredItem[];
+  images: Map<string, string>;
+  onPick?: (i: StoredItem) => void;
+  picked?: string;
+}) {
   const at = spots(new Set(items.map((i) => i.category)));
   return (
     <div className={s.board} style={{ '--c': items[0]?.colour ?? '#8fa9c4' } as React.CSSProperties}>
@@ -43,7 +53,6 @@ export default function LookBoard({ items, images, onPick, picked }: { items: St
               transition={{ type: 'spring', stiffness: 190, damping: 19, delay: n * 0.055 }}
               onClick={() => onPick?.(i)}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={images.get(i.id)} alt="" draggable={false} />
             </motion.button>
           );

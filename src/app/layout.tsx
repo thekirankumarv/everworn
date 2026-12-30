@@ -13,7 +13,12 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Everworn', statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = { themeColor: '#e9edf3', viewportFit: 'cover', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: '#e9edf3',
+  viewportFit: 'cover',
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

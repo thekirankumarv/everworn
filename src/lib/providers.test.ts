@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { askText, describe as describePhoto, shotsOn, setShots, testKey } from './ai';
-import { connect, choose, disconnect, getKey, getModel, inUse, PROVIDERS, setModel, type ProviderId } from './providers';
+import {
+  connect,
+  choose,
+  disconnect,
+  getKey,
+  getModel,
+  inUse,
+  PROVIDERS,
+  setModel,
+  type ProviderId,
+} from './providers';
 import { fakeStorage } from '@/test/storage';
 
 const HOSTS: Record<ProviderId, string> = {
@@ -14,18 +24,29 @@ const HOSTS: Record<ProviderId, string> = {
   deepseek: 'api.deepseek.com',
 };
 const SAID = '{"name":"Red saree"}';
-/** Answers in every company's format at once, including the parts that must be skipped. */
 const answer = {
   candidates: [{ content: { parts: [{ text: SAID }] } }],
   choices: [{ message: { content: SAID } }],
-  output: [{ type: 'reasoning', content: [{ type: 'reasoning_text', text: 'hm' }] }, { type: 'message', content: [{ type: 'output_text', text: SAID }] }],
-  content: [{ type: 'thinking', thinking: '', signature: 's' }, { type: 'text', text: SAID }],
+  output: [
+    { type: 'reasoning', content: [{ type: 'reasoning_text', text: 'hm' }] },
+    { type: 'message', content: [{ type: 'output_text', text: SAID }] },
+  ],
+  content: [
+    { type: 'thinking', thinking: '', signature: 's' },
+    { type: 'text', text: SAID },
+  ],
   stop_reason: 'end_turn',
 };
 let calls: Request[];
 const reply = (make: () => Response) => {
   calls = [];
-  vi.stubGlobal('fetch', vi.fn(async (url: string | URL | Request, init?: RequestInit) => { calls.push(new Request(url, init)); return make(); }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push(new Request(url, init));
+      return make();
+    }),
+  );
 };
 const photo = new Blob(['photo'], { type: 'image/jpeg' });
 
@@ -57,10 +78,25 @@ describe('every AI company', () => {
     ['openai', 429, '{"error":{"code":"api_key_spend_limit_exceeded"}}', /no credit left/],
     ['openai', 429, 'slow_down', /busy/],
     ['mistral', 402, '{"code":"2314"}', /no credit left/],
-    ['claude', 400, '{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}', /no credit left/],
+    [
+      'claude',
+      400,
+      '{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API."}}',
+      /no credit left/,
+    ],
     ['groq', 429, 'rate_limit', /free Groq limit/],
-    ['gemini', 429, 'You exceeded your current quota, please check your plan and billing details.', /free Gemini limit/],
-    ['openrouter', 429, 'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day', /free OpenRouter limit/],
+    [
+      'gemini',
+      429,
+      'You exceeded your current quota, please check your plan and billing details.',
+      /free Gemini limit/,
+    ],
+    [
+      'openrouter',
+      429,
+      'Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day',
+      /free OpenRouter limit/,
+    ],
     ['openrouter', 404, 'No endpoints found', /choose another model/],
     ['deepseek', 500, '', /isn’t answering/],
   ] as const)('%s says what to do after %i %s', async (id, status, body, message) => {
@@ -68,7 +104,12 @@ describe('every AI company', () => {
     await expect(testKey(id, 'k')).rejects.toThrow(message);
   });
   it('says when there is no connection', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('offline');
+      }),
+    );
     await expect(testKey('openai', 'k')).rejects.toThrow('Couldn’t reach OpenAI');
   });
   it('says when Claude declines', async () => {

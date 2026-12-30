@@ -1,4 +1,11 @@
-import { googleConfig, readCookie, safeReturn, SESSION_COOKIE, toGoogle, type GoogleSession } from '@/lib/server/google';
+import {
+  googleConfig,
+  readCookie,
+  safeReturn,
+  SESSION_COOKIE,
+  toGoogle,
+  type GoogleSession,
+} from '@/lib/server/google';
 import { unseal } from '@/lib/server/seal';
 
 export async function GET(req: Request) {

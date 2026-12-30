@@ -1,55 +1,77 @@
+const VISIBLE = 40;
+const FAINT = 16;
+
 /** Clears specks: any opaque island smaller than `keep` times the largest one. Edits `alpha` in place. */
 export function removeSpecks(alpha: Uint8ClampedArray, width: number, height: number, keep = 0.04) {
-  const label = new Int32Array(width * height);
+  const labels = new Int32Array(width * height);
   const sizes = [0];
   const stack: number[] = [];
   for (let start = 0; start < alpha.length; start++) {
-    if (label[start] || alpha[start] < 40) continue;
-    const id = sizes.length;
+    if (labels[start] || alpha[start] < VISIBLE) continue;
+    const label = sizes.length;
     let size = 0;
-    label[start] = id;
+    labels[start] = label;
     stack.push(start);
     while (stack.length) {
-      const p = stack.pop()!;
+      const pixel = stack.pop()!;
       size++;
-      const x = p % width;
-      for (const q of [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width])
-        if (q >= 0 && q < alpha.length && !label[q] && alpha[q] >= 40) {
-          label[q] = id;
-          stack.push(q);
-        }
+      const x = pixel % width;
+      const left = x > 0 ? pixel - 1 : -1;
+      const right = x < width - 1 ? pixel + 1 : -1;
+      for (const next of [left, right, pixel - width, pixel + width]) {
+        if (next < 0 || next >= alpha.length || labels[next] || alpha[next] < VISIBLE) continue;
+        labels[next] = label;
+        stack.push(next);
+      }
     }
     sizes.push(size);
   }
-  const floor = Math.max(...sizes) * keep;
-  for (let i = 0; i < alpha.length; i++) if (alpha[i] && (!label[i] || sizes[label[i]] < floor)) alpha[i] = label[i] ? 0 : alpha[i] < 16 ? 0 : alpha[i];
+
+  const smallest = Math.max(...sizes) * keep;
+  for (let i = 0; i < alpha.length; i++) {
+    const isSpeck = labels[i] ? sizes[labels[i]] < smallest : alpha[i] < FAINT;
+    if (isSpeck) alpha[i] = 0;
+  }
 }
 
-/** Bounds of the visible area in RGBA pixels, or null when nothing is visible. */
 export function bounds(rgba: Uint8ClampedArray, width: number, height: number) {
-  let left = width, top = height, right = -1, bottom = -1;
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++)
-      if (rgba[(y * width + x) * 4 + 3] > 60) {
-        if (x < left) left = x;
-        if (x > right) right = x;
-        if (y < top) top = y;
-        bottom = y;
-      }
+  let left = width;
+  let top = height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (rgba[(y * width + x) * 4 + 3] <= 60) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = y;
+    }
+  }
   return right < 0 ? null : { left, top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-/** Average of the most common colour family among opaque pixels. */
 export function mainColour(rgba: Uint8ClampedArray) {
-  const bins = new Map<number, [number, number, number, number]>();
+  const families = new Map<number, { count: number; sums: [number, number, number] }>();
   for (let i = 0; i < rgba.length; i += 4) {
     if (rgba[i + 3] < 200) continue;
-    const key = ((rgba[i] >> 5) << 6) | ((rgba[i + 1] >> 5) << 3) | (rgba[i + 2] >> 5);
-    const b = bins.get(key) ?? [0, 0, 0, 0];
-    b[0]++; b[1] += rgba[i]; b[2] += rgba[i + 1]; b[3] += rgba[i + 2];
-    bins.set(key, b);
+    const red = rgba[i];
+    const green = rgba[i + 1];
+    const blue = rgba[i + 2];
+    const key = ((red >> 5) << 6) | ((green >> 5) << 3) | (blue >> 5);
+    const family = families.get(key) ?? { count: 0, sums: [0, 0, 0] };
+    family.count++;
+    family.sums[0] += red;
+    family.sums[1] += green;
+    family.sums[2] += blue;
+    families.set(key, family);
   }
-  const top = [...bins.values()].sort((a, b) => b[0] - a[0])[0];
-  if (!top) return '#8b8d90';
-  return `#${[1, 2, 3].map((k) => Math.round(top[k] / top[0]).toString(16).padStart(2, '0')).join('')}`;
+  const [largest] = [...families.values()].sort((a, b) => b.count - a.count);
+  if (!largest) return '#8b8d90';
+  const channels = largest.sums.map((sum) =>
+    Math.round(sum / largest.count)
+      .toString(16)
+      .padStart(2, '0'),
+  );
+  return `#${channels.join('')}`;
 }

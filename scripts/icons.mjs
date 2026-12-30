@@ -4,19 +4,24 @@ import sharp from 'sharp';
 
 const { main, small } = JSON.parse(await readFile('src/lib/logo.json', 'utf8'));
 const INDIGO = '#2c3192';
+
 /** `size` is the mark's height as a share of the tile, `radius` the tile's corner. */
 const tile = (path, size, radius = 0, middle = 128) => {
-  const k = (size * 256) / 232;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>Everworn</title><rect width="256" height="256" rx="${radius}" fill="${INDIGO}"/><path fill="#fff" transform="translate(${(128 - 128 * k).toFixed(2)} ${(middle - 124 * k).toFixed(2)}) scale(${k.toFixed(4)})" d="${path}"/></svg>`;
+  const scale = (size * 256) / 232;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>Everworn</title><rect width="256" height="256" rx="${radius}" fill="${INDIGO}"/><path fill="#fff" transform="translate(${(128 - 128 * scale).toFixed(2)} ${(middle - 124 * scale).toFixed(2)}) scale(${scale.toFixed(4)})" d="${path}"/></svg>`;
 };
-const png = (svg, size) => sharp(Buffer.from(svg), { density: 600 }).resize(size).png({ compressionLevel: 9 }).toBuffer();
+
+const png = (svg, size) =>
+  sharp(Buffer.from(svg), { density: 600 }).resize(size).png({ compressionLevel: 9 }).toBuffer();
 
 await mkdir('public/icons', { recursive: true });
 // The small mark is already drawn on a 16-pixel grid, so it is used at its own size to stay sharp.
 const favicon = tile(small, 232 / 256, 52, 124);
 await writeFile('src/app/icon.svg', favicon);
 await writeFile('src/app/apple-icon.png', await png(tile(main, 0.66), 180));
-for (const size of [192, 512]) await writeFile(`public/icons/everworn-${size}.png`, await png(tile(main, 0.7, 56), size));
+for (const size of [192, 512]) {
+  await writeFile(`public/icons/everworn-${size}.png`, await png(tile(main, 0.7, 56), size));
+}
 await writeFile('public/icons/everworn-maskable-512.png', await png(tile(main, 0.56), 512));
 
 // An .ico file is a short index followed by ordinary PNGs.

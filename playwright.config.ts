@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const chrome = { channel: 'chrome', launchOptions: { args: ['--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=metal'] } };
+const chrome = {
+  channel: 'chrome',
+  launchOptions: { args: ['--enable-unsafe-webgpu', '--enable-gpu', '--use-angle=metal'] },
+};
 
 export default defineConfig({
   testDir: 'e2e',

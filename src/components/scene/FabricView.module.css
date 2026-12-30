@@ -1,7 +1,39 @@
-.box { position: absolute; inset: 0; touch-action: pan-y; cursor: zoom-in; user-select: none; -webkit-user-select: none; }
-.box[data-zoomed='true'] { touch-action: none; cursor: grab; }
-.box[data-zoomed='true']:active { cursor: grabbing; }
-.box canvas { animation: arrive 0.5s ease both; }
-@keyframes arrive { from { opacity: 0; } }
-.zoom { position: absolute; left: 50%; bottom: 1.25rem; translate: -50% 0; min-height: 2.75rem; padding: 0 1.1rem; border-radius: 999px; background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(14px); font-weight: 520; white-space: nowrap; }
-.zoom:hover { background: var(--paper); }
+.box {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.box[data-zoomed='true'] {
+  touch-action: none;
+  cursor: grab;
+}
+.box[data-zoomed='true']:active {
+  cursor: grabbing;
+}
+.box canvas {
+  animation: arrive 0.5s ease both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+.zoom {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  translate: -50% 0;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  backdrop-filter: blur(14px);
+  font-weight: 520;
+  white-space: nowrap;
+}
+.zoom:hover {
+  background: var(--paper);
+}

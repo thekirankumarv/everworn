@@ -1,7 +1,13 @@
 import { expect, it } from 'vitest';
 import { bounds, mainColour, removeSpecks } from './mask';
 
-const grid = (rows: string[]) => new Uint8ClampedArray(rows.join('').split('').map((c) => (c === '#' ? 255 : c === '.' ? 0 : 10)));
+const grid = (rows: string[]) =>
+  new Uint8ClampedArray(
+    rows
+      .join('')
+      .split('')
+      .map((c) => (c === '#' ? 255 : c === '.' ? 0 : 10)),
+  );
 
 it('removes specks and keeps separate large parts', () => {
   const a = grid(['####....', '####...#', '####....', '........', '.####...', '.####...']);

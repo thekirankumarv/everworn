@@ -5,8 +5,8 @@ import { db, onLocalChange } from './db';
 import { createDrive, SignedOutError } from './drive';
 import { clearSamples } from './samples';
 import { syncOnce } from './sync';
+import { forgetCity } from './weather';
 
-/** The Google account this wardrobe belongs to on this device. */
 export interface Account {
   sub: string;
   email: string;
@@ -14,14 +14,12 @@ export interface Account {
   picture?: string;
 }
 
-/** What to call someone in a sentence or on a button. */
-export const firstName = (a: Account) => a.name?.split(' ')[0] || a.email;
+export const firstName = (account: Account) => account.name?.split(' ')[0] || account.email;
 
-export interface SyncState {
+interface SyncState {
   account?: Account;
   /** Set when someone signs in with a different account from the one this wardrobe belongs to. */
   other?: Account;
-  /** Google stopped accepting the sign-in. */
   expired?: boolean;
   busy: boolean;
   progress?: { done: number; total: number };
@@ -29,21 +27,30 @@ export interface SyncState {
   error?: string;
 }
 
-const KEY = 'everworn.account';
+const ACCOUNT_KEY = 'everworn.account';
 /** Set after disconnecting, so a sign-in that couldn't be cleared while offline isn't picked up again. */
-const OFF = 'everworn.disconnected';
+const DISCONNECTED_KEY = 'everworn.disconnected';
 const IDLE: SyncState = { busy: false };
+
 let state = IDLE;
 const listeners = new Set<() => void>();
+
 const set = (next: Partial<SyncState>) => {
   state = { ...state, ...next };
-  listeners.forEach((l) => l());
+  listeners.forEach((listener) => listener());
 };
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => void listeners.delete(l);
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 };
-export const useSync = () => useSyncExternalStore(subscribe, () => state, () => IDLE);
+
+export const useSync = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => IDLE,
+  );
 
 let token: { value: string; until: number } | undefined;
 
@@ -56,27 +63,27 @@ async function requestToken(): Promise<(Account & { accessToken: string; expires
 
 const remember = ({ sub, email, name, picture }: Account) => {
   const account = { sub, email, name, picture };
-  localStorage.setItem(KEY, JSON.stringify(account));
+  localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
   set({ account });
 };
 
 async function getToken(fresh?: boolean) {
   if (!fresh && token && token.until > Date.now()) return token.value;
-  const t = await requestToken();
+  const granted = await requestToken();
   // Another account's sign-in must never receive this wardrobe.
-  if (!t || t.sub !== state.account?.sub) return null;
-  remember(t);
-  token = { value: t.accessToken, until: Date.now() + (t.expiresIn - 300) * 1000 };
+  if (!granted || granted.sub !== state.account?.sub) return null;
+  remember(granted);
+  token = { value: granted.accessToken, until: Date.now() + (granted.expiresIn - 300) * 1000 };
   return token.value;
 }
 
 const drive = createDrive(getToken);
-let again = false;
+let syncAgain = false;
 
 export async function syncNow() {
   if (!state.account || state.other || state.expired) return;
   if (state.busy) {
-    again = true;
+    syncAgain = true;
     return;
   }
   set({ busy: true, error: undefined });
@@ -89,21 +96,22 @@ export async function syncNow() {
     set(e instanceof SignedOutError ? { expired: true } : { error: (e as Error).message });
   } finally {
     set({ busy: false, progress: undefined });
-    if (again) {
-      again = false;
+    if (syncAgain) {
+      syncAgain = false;
       void syncNow();
     }
   }
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
-const soon = () => {
+
+const syncSoon = () => {
   clearTimeout(timer);
   timer = setTimeout(syncNow, 2500);
 };
 
 const adopt = (account: Account) => {
-  localStorage.removeItem(OFF);
+  localStorage.removeItem(DISCONNECTED_KEY);
   remember(account);
   set({ other: undefined, expired: false });
   void syncNow();
@@ -111,52 +119,65 @@ const adopt = (account: Account) => {
 
 const RESULTS: Record<string, string> = {
   cancelled: 'Google sign-in was cancelled.',
-  scope: 'Everworn needs permission to keep your wardrobe in its own hidden folder in your Drive. Connect again and leave that box ticked.',
+  scope:
+    'Everworn needs permission to keep your wardrobe in its own hidden folder in your Drive. Connect again and leave that box ticked.',
   failed: 'Google sign-in didn’t finish. Try again.',
 };
 
-/** Browsers may clear a site's data while keeping its sign-in. Picks that sign-in up again instead of asking for a new one. */
+/** Browsers may clear a site's data but keep its cookies, so the sign-in can be picked up again. */
 async function recover() {
   try {
-    const { known } = (await (await fetch('/api/auth/status')).json()) as { known?: Account };
+    const res = await fetch('/api/auth/status');
+    const { known } = (await res.json()) as { known?: Account };
     if (known) remember(known);
   } catch {}
 }
 
-let started = false;
-/** Loads the saved account, finishes a sign-in that just returned from Google, and keeps the wardrobe in sync. */
-export async function startSync() {
-  if (started) return;
-  started = true;
+function loadAccount() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Account | null;
+    const saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? 'null') as Account | null;
     if (saved?.sub) set({ account: saved });
   } catch {}
-  onLocalChange(soon);
-  addEventListener('online', () => void syncNow());
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void syncNow());
+}
 
-  const url = new URL(location.href);
-  const result = url.searchParams.get('drive');
-  if (!result) {
-    if (!state.account && !localStorage.getItem(OFF)) await recover();
-    return void syncNow();
-  }
-  url.searchParams.delete('drive');
-  history.replaceState(history.state, '', url);
+async function finishSignIn(result: string) {
   if (result !== 'ok') return set({ error: RESULTS[result] ?? RESULTS.failed });
   try {
-    const t = await requestToken();
-    if (!t) return set({ error: RESULTS.failed });
-    const who: Account = { sub: t.sub, email: t.email, name: t.name, picture: t.picture };
-    if (state.account && state.account.sub !== t.sub) set({ other: who });
-    else adopt(who);
+    const granted = await requestToken();
+    if (!granted) return set({ error: RESULTS.failed });
+    const { sub, email, name, picture } = granted;
+    const signedIn: Account = { sub, email, name, picture };
+    if (state.account && state.account.sub !== sub) set({ other: signedIn });
+    else adopt(signedIn);
   } catch (e) {
     set({ error: (e as Error).message });
   }
 }
 
-/** Copies this device's wardrobe into the newly signed-in account. */
+let started = false;
+
+export async function startSync() {
+  if (started) return;
+  started = true;
+  loadAccount();
+  onLocalChange(syncSoon);
+  addEventListener('online', () => void syncNow());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void syncNow();
+  });
+
+  const url = new URL(location.href);
+  const result = url.searchParams.get('drive');
+  if (!result) {
+    if (!state.account && !localStorage.getItem(DISCONNECTED_KEY)) await recover();
+    void syncNow();
+    return;
+  }
+  url.searchParams.delete('drive');
+  history.replaceState(history.state, '', url);
+  await finishSignIn(result);
+}
+
 export const switchAccount = () => {
   token = undefined;
   if (state.other) adopt(state.other);
@@ -166,8 +187,8 @@ export const switchAccount = () => {
 export async function disconnectDrive() {
   clearTimeout(timer);
   token = undefined;
-  localStorage.removeItem(KEY);
-  localStorage.setItem(OFF, '1');
+  localStorage.removeItem(ACCOUNT_KEY);
+  localStorage.setItem(DISCONNECTED_KEY, '1');
   state = IDLE;
   set({});
   await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
@@ -178,6 +199,9 @@ export async function deleteEverything() {
   if (state.account) await drive.removeAll();
   await disconnectDrive();
   await clearSamples();
-  await Promise.all([db.items, db.photos, db.looks, db.trips, db.plans, db.gone].map((t) => t.clear()));
-  Object.keys(localStorage).filter((k) => k.startsWith('everworn.') && k !== OFF).forEach((k) => localStorage.removeItem(k));
+  await Promise.all([db.items, db.photos, db.looks, db.trips, db.plans, db.gone].map((table) => table.clear()));
+  forgetCity();
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith('everworn.') && key !== DISCONNECTED_KEY)
+    .forEach((key) => localStorage.removeItem(key));
 }

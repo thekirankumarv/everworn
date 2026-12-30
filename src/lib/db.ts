@@ -8,7 +8,6 @@ export interface Picture {
 }
 
 export interface Photo {
-  /** Same as the item id. */
   id: string;
   original: Picture;
   cutout: Picture;
@@ -48,7 +47,6 @@ export interface SavedTrip {
   occasions: Occasion[];
   plan: { day: number; occasion: Occasion; itemIds: string[] }[];
   packed: string[];
-  /** Things to bring that aren't in the wardrobe. */
   extras?: string[];
   updatedAt?: string;
 }
@@ -65,11 +63,25 @@ export const db = new Dexie('everworn') as Dexie & {
   meta: EntityTable<{ key: string; value: unknown }, 'key'>;
 };
 
-db.version(1).stores({ items: 'id, category, createdAt', photos: 'id', looks: 'id, createdAt', trips: 'id, start', meta: 'key' });
-db.version(2).stores({ plans: 'id', gone: 'id' }).upgrade(async (tx) => {
-  const at = new Date().toISOString();
-  for (const t of ['items', 'looks', 'trips']) await tx.table(t).toCollection().modify((r) => { r.updatedAt ??= at; });
+db.version(1).stores({
+  items: 'id, category, createdAt',
+  photos: 'id',
+  looks: 'id, createdAt',
+  trips: 'id, start',
+  meta: 'key',
 });
+db.version(2)
+  .stores({ plans: 'id', gone: 'id' })
+  .upgrade(async (tx) => {
+    const at = new Date().toISOString();
+    for (const t of ['items', 'looks', 'trips'])
+      await tx
+        .table(t)
+        .toCollection()
+        .modify((r) => {
+          r.updatedAt ??= at;
+        });
+  });
 
 export const RECORDS = ['items', 'looks', 'trips', 'plans'] as const;
 export type RecordTable = (typeof RECORDS)[number];

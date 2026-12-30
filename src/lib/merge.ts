@@ -12,48 +12,88 @@ export interface Wardrobe {
   gone: Gone[];
 }
 
-export const emptyWardrobe = (): Wardrobe => ({ app: 'everworn', version: 1, items: [], looks: [], trips: [], plans: [], gone: [] });
+export const emptyWardrobe = (): Wardrobe => ({
+  app: 'everworn',
+  version: 1,
+  items: [],
+  looks: [],
+  trips: [],
+  plans: [],
+  gone: [],
+});
 
 const KEEP_GONE_MS = 365 * 86_400_000;
-const time = (r: { updatedAt?: string }) => r.updatedAt ?? '';
+const time = (record: { updatedAt?: string }) => record.updatedAt ?? '';
+const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
+
+/** Equal times with different content must settle the same way on every device. */
+function isNewer(a: { updatedAt?: string }, b: { updatedAt?: string }) {
+  if (time(a) !== time(b)) return time(a) > time(b);
+  return JSON.stringify(a) > JSON.stringify(b);
+}
 
 function newest<T extends { id: string; updatedAt?: string }>(a: T[], b: T[], gone: Map<string, string>) {
-  const all = new Map(a.map((r) => [r.id, r]));
-  for (const r of b) {
-    const mine = all.get(r.id);
-    // Equal times with different content must settle the same way on every device.
-    if (!mine || time(r) > time(mine) || (time(r) === time(mine) && JSON.stringify(r) > JSON.stringify(mine))) all.set(r.id, r);
+  const all = new Map(a.map((record) => [record.id, record]));
+  for (const record of b) {
+    const mine = all.get(record.id);
+    if (!mine || isNewer(record, mine)) all.set(record.id, record);
   }
-  return [...all.values()].filter((r) => !gone.has(r.id) || time(r) > gone.get(r.id)!).sort((x, y) => (x.id < y.id ? -1 : 1));
+  return [...all.values()].filter((record) => !gone.has(record.id) || time(record) > gone.get(record.id)!).sort(byId);
 }
 
 /** Combines two copies record by record. The newest change wins, and the order of the two copies doesn't matter. */
 export function merge(a: Wardrobe, b: Wardrobe, now = Date.now()): Wardrobe {
   const gone = new Map<string, string>();
-  for (const g of [...a.gone, ...b.gone]) if (g.at > (gone.get(g.id) ?? '')) gone.set(g.id, g.at);
+  for (const { id, at } of [...a.gone, ...b.gone]) {
+    if (at > (gone.get(id) ?? '')) gone.set(id, at);
+  }
   const items = newest(a.items, b.items, gone);
   const looks = newest(a.looks, b.looks, gone);
   const trips = newest(a.trips, b.trips, gone);
   const plans = newest(a.plans, b.plans, gone);
-  const alive = new Set([items, looks, trips, plans].flat().map((r) => r.id));
+  const alive = new Set([items, looks, trips, plans].flat().map((record) => record.id));
   return {
-    app: 'everworn', version: 1, items, looks, trips, plans,
-    gone: [...gone].filter(([id, at]) => !alive.has(id) && now - Date.parse(at) < KEEP_GONE_MS).map(([id, at]) => ({ id, at })).sort((x, y) => (x.id < y.id ? -1 : 1)),
+    app: 'everworn',
+    version: 1,
+    items,
+    looks,
+    trips,
+    plans,
+    gone: [...gone]
+      .filter(([id, at]) => !alive.has(id) && now - Date.parse(at) < KEEP_GONE_MS)
+      .map(([id, at]) => ({ id, at }))
+      .sort(byId),
   };
 }
 
-const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
-export const validItem = (i: Partial<StoredItem> | null) =>
-  typeof i?.id === 'string' && typeof i.name === 'string' && CATEGORIES.includes(i.category!) && /^#[0-9a-f]{6}$/i.test(i.colour ?? '') && [i.worn, i.seasons, i.occasions].every(strings);
+const isStrings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+
+export const validItem = (item: Partial<StoredItem> | null) =>
+  typeof item?.id === 'string' &&
+  typeof item.name === 'string' &&
+  CATEGORIES.includes(item.category!) &&
+  /^#[0-9a-f]{6}$/i.test(item.colour ?? '') &&
+  [item.worn, item.seasons, item.occasions].every(isStrings);
+
+function isWardrobe(data: Partial<Wardrobe> | null): data is Wardrobe {
+  if (data?.app !== 'everworn' || data.version !== 1) return false;
+  const { items, looks, trips, plans, gone } = data;
+  const isRecords = (list: unknown) => Array.isArray(list) && list.every((record) => typeof record?.id === 'string');
+  if (![items, looks, trips, plans, gone].every(isRecords)) return false;
+  return (
+    items!.every(validItem) &&
+    [...looks!, ...plans!].every((record) => isStrings(record.itemIds)) &&
+    trips!.every((trip) => Array.isArray(trip.plan) && isStrings(trip.packed))
+  );
+}
 
 /** Reads wardrobe.json. Throws rather than returning half a wardrobe, because the result is written back. */
 export function readWardrobe(text: string): Wardrobe {
-  let w: Partial<Wardrobe> | null = null;
+  let data: Partial<Wardrobe> | null = null;
   try {
-    w = JSON.parse(text);
+    data = JSON.parse(text);
   } catch {}
-  const lists = [w?.items, w?.looks, w?.trips, w?.plans, w?.gone];
-  if (w?.app !== 'everworn' || w.version !== 1 || !lists.every((l) => Array.isArray(l) && l.every((r) => typeof r?.id === 'string')) || !w.items!.every(validItem) || ![...w.looks!, ...w.plans!].every((l) => strings(l.itemIds)) || !w.trips!.every((t) => Array.isArray(t.plan) && strings(t.packed)))
-    throw new Error('The wardrobe file in your Drive can’t be read, so nothing was changed.');
-  return w as Wardrobe;
+  if (!isWardrobe(data)) throw new Error('The wardrobe file in your Drive can’t be read, so nothing was changed.');
+  return data;
 }

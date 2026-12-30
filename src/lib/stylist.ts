@@ -1,74 +1,105 @@
-import { harmony } from './colour';
+import type { Brief } from './brief';
+import { score } from './match';
 import type { Category, Item, Occasion, Outfit, Season } from './types';
 import { isActive } from './wardrobe';
 
-export interface Brief {
-  occasion: Occasion;
-  season: Season;
-}
-
-const suits = (i: Item, b: Brief) => isActive(i) && !i.inLaundry && i.occasions.includes(b.occasion) && i.seasons.includes(b.season);
-
-const pairs = <T,>(a: T[]) => a.flatMap((x, n) => a.slice(n + 1).map((y) => [x, y] as const));
-
-const matches = new Map<string, number>();
-/** Colour match for a pair, remembered because the same pairs come up thousands of times. */
-function match(a: string, b: string) {
-  const key = a < b ? a + b : b + a;
-  let m = matches.get(key);
-  if (m === undefined) {
-    if (matches.size > 50_000) matches.clear();
-    matches.set(key, (m = harmony(a, b)));
-  }
-  return m;
-}
-
-function score(items: Item[]) {
-  const p = pairs(items);
-  const colours = p.length ? p.reduce((s, [a, b]) => s + match(a.colour, b.colour), 0) / p.length : 0.5;
-  const busy = items.filter((i) => i.pattern !== 'plain').length;
-  const loved = items.filter((i) => i.favourite).length / items.length;
-  return colours - Math.max(0, busy - 1) * 0.2 + loved * 0.05;
-}
-
-const best = (base: Item[], options: Item[]) =>
-  options.length ? [...base, options.reduce((a, b) => (score([...base, b]) > score([...base, a]) ? b : a))] : base;
+const suits = (i: Item, b: Brief) =>
+  isActive(i) && !i.inLaundry && i.occasions.includes(b.occasion) && i.seasons.includes(b.season);
 
 const MOST = 30;
 /** Very large wardrobes would take minutes to combine, so each category offers its favourites and longest unworn pieces. */
 const shortlist = (list: Item[]) =>
-  list.length <= MOST ? list : [...list].sort((a, b) => Number(b.favourite) - Number(a.favourite) || (a.worn.at(-1) ?? '').localeCompare(b.worn.at(-1) ?? '') || a.id.localeCompare(b.id)).slice(0, MOST);
+  list.length <= MOST
+    ? list
+    : [...list]
+        .sort(
+          (a, b) =>
+            Number(b.favourite) - Number(a.favourite) ||
+            (a.worn.at(-1) ?? '').localeCompare(b.worn.at(-1) ?? '') ||
+            a.id.localeCompare(b.id),
+        )
+        .slice(0, MOST);
 
-/** Ranked complete outfits built only from wearable items the person owns. */
-export function outfits(items: Item[], brief: Brief, limit = 3): Outfit[] {
-  const pool = items.filter((i) => suits(i, brief));
+const EXTRAS: Category[] = ['bag', 'jewellery', 'accessory'];
+
+/** Ranked complete outfits built only from wearable items the person owns. With `vary`, neighbouring looks avoid sharing pieces. */
+export function outfits(items: Item[], brief: Brief, limit = 3, vary = true): Outfit[] {
+  const fixed = items.find((i) => i.id === brief.around && isActive(i));
+  const layer = brief.layer ?? brief.season === 'winter';
+  const pool = items.filter(
+    (i) => suits(i, brief) || (layer && i.category === 'outerwear' && suits(i, { ...brief, season: 'winter' })),
+  );
   const groups = new Map<Category, Item[]>();
   const of = (c: Category) => {
-    if (!groups.has(c)) groups.set(c, shortlist(pool.filter((i) => i.category === c)));
+    if (!groups.has(c))
+      groups.set(c, fixed?.category === c ? [fixed] : shortlist(pool.filter((i) => i.category === c)));
     return groups.get(c)!;
   };
-  const bases = [...of('dress').map((d) => [d]), ...of('top').flatMap((t) => of('bottom').map((b) => [t, b]))];
-  const ranked = bases
-    .map((base) => {
-      let look = best(base, of('shoes'));
-      if (brief.season === 'winter') look = best(look, of('outerwear'));
-      look = best(look, of('bag'));
-      look = best(look, of('jewellery'));
-      look = best(look, of('accessory'));
-      return { itemIds: look.map((i) => i.id), score: score(look) };
-    })
-    .sort((a, b) => b.score - a.score || a.itemIds.join().localeCompare(b.itemIds.join()));
+  const dresses = fixed?.category === 'top' || fixed?.category === 'bottom' ? [] : of('dress');
+  const separates = fixed?.category === 'dress' ? [] : of('top').flatMap((t) => of('bottom').map((b) => [t, b]));
+
+  const finish = (base: Item[], recent: Map<string, number>) => {
+    const tired = (i: Item) => (recent.get(i.id) ?? 0) * 0.06;
+    let look = base;
+    const add = (c: Category, optional: boolean) => {
+      const [first, ...others] = of(c);
+      if (!first) return;
+      const value = (i: Item) => score([...look, i]) - tired(i);
+      const pick = others.reduce((a, b) => (value(b) > value(a) ? b : a), first);
+      if (!optional || pick === fixed || value(pick) + 0.05 >= score(look)) look = [...look, pick];
+    };
+    add('shoes', false);
+    if (layer || fixed?.category === 'outerwear') add('outerwear', false);
+    EXTRAS.forEach((c) => add(c, vary));
+    return look;
+  };
+
+  const none = new Map<string, number>();
+  const ranked = [...dresses.map((d) => [d]), ...separates]
+    .map((base) => ({ base, key: base.map((i) => i.id).join(), score: score(finish(base, none)) }))
+    .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
 
   const chosen: Outfit[] = [];
-  const used = new Set<string>();
-  for (const pass of [true, false])
-    for (const o of ranked) {
-      if (chosen.length >= limit) return chosen;
-      if (chosen.includes(o) || (pass && used.has(o.itemIds[0]))) continue;
-      chosen.push(o);
-      used.add(o.itemIds[0]);
-    }
+  const leads = new Set<string>();
+  while (chosen.length < limit && ranked.length) {
+    const recent = new Map<string, number>();
+    if (vary) chosen.slice(-2).forEach((o) => o.itemIds.forEach((id) => recent.set(id, (recent.get(id) ?? 0) + 1)));
+    const fresh = ranked.some((r) => !leads.has(r.base[0].id));
+    let at = -1;
+    let top = -Infinity;
+    ranked.forEach((r, n) => {
+      if (fresh && leads.has(r.base[0].id)) return;
+      const value = r.score - r.base.reduce((s, i) => s + (recent.get(i.id) ?? 0) * 0.12, 0);
+      if (value > top) [at, top] = [n, value];
+    });
+    const [next] = ranked.splice(at, 1);
+    const look = finish(next.base, recent);
+    chosen.push({ itemIds: look.map((i) => i.id), score: score(look) });
+    leads.add(next.base[0].id);
+  }
   return chosen;
+}
+
+export interface DayBrief extends Brief {
+  date: string;
+}
+
+export function planWeek(items: Item[], days: DayBrief[]): { date: string; itemIds: string[] }[] {
+  const category = new Map(items.map((i) => [i.id, i.category]));
+  const isMain = (id: string) => ['top', 'bottom', 'dress'].includes(category.get(id)!);
+  const last = new Map<string, number>();
+  const ideas = new Map<string, Outfit[]>();
+  return days.flatMap((day, n) => {
+    const key = [day.occasion, day.season, day.layer].join();
+    if (!ideas.has(key)) ideas.set(key, outfits(items, day, 40));
+    const options = ideas.get(key)!;
+    if (!options.length) return [];
+    const value = (o: Outfit) =>
+      o.score - o.itemIds.filter(isMain).reduce((s, id) => s + (last.has(id) ? 0.9 / (n - last.get(id)!) : 0), 0);
+    const pick = options.reduce((a, b) => (value(b) > value(a) ? b : a));
+    pick.itemIds.forEach((id) => last.set(id, n));
+    return [{ date: day.date, itemIds: pick.itemIds }];
+  });
 }
 
 export interface Trip {
@@ -88,7 +119,9 @@ export function planTrip(items: Item[], trip: Trip): TripPlan {
   const packed = new Set<string>();
   const missing = new Set<Occasion>();
   const days: TripPlan['days'] = [];
-  const ideas = new Map(trip.occasions.map((o) => [o, outfits(items, { occasion: o, season: trip.season }, 24)]));
+  const ideas = new Map(
+    trip.occasions.map((o) => [o, outfits(items, { occasion: o, season: trip.season }, 24, false)]),
+  );
   for (let day = 1; day <= trip.days; day++) {
     const occasion = trip.occasions[(day - 1) % trip.occasions.length];
     const options = ideas.get(occasion)!;
@@ -109,8 +142,7 @@ export function planTrip(items: Item[], trip: Trip): TripPlan {
   return { days, packing: [...packed], missing: [...missing] };
 }
 
-/** Other wearable pieces that could replace one in a look, best match first. */
-export function swaps(items: Item[], look: string[], id: string, brief: Brief): Item[] {
+export function swaps<T extends Item>(items: T[], look: string[], id: string, brief: Brief): T[] {
   const out = items.find((i) => i.id === id);
   if (!out) return [];
   const rest = items.filter((i) => look.includes(i.id) && i.id !== id);
@@ -118,28 +150,3 @@ export function swaps(items: Item[], look: string[], id: string, brief: Brief): 
     .filter((i) => i.category === out.category && !look.includes(i.id) && suits(i, brief))
     .sort((a, b) => score([...rest, b]) - score([...rest, a]));
 }
-
-const HINTS: [Occasion, RegExp][] = [
-  ['wedding', /wedding|shaadi|sangeet|mehendi|reception|engagement/],
-  ['party', /party|birthday|club|diwali|holi|eid|christmas|festiv|new year|celebrat/],
-  ['office', /office|work|meeting|interview|client|present/],
-  ['sport', /gym|run|yoga|sport|hike|hiking|trek|workout|cricket/],
-  ['travel', /travel|trip|flight|airport|holiday|vacation|train|road/],
-  ['dinner', /dinner|date|restaurant|lunch|brunch|drinks|movie/],
-  ['casual', /casual|weekend|home|errand|coffee|college|friends|shopping/],
-];
-const WEATHER: [Season, RegExp][] = [
-  ['monsoon', /rain|monsoon|wet|drizzl/],
-  ['winter', /winter|cold|chilly|snow|freez/],
-  ['summer', /summer|hot|sunny|warm|beach|humid/],
-];
-
-/** Picks up the occasion and weather from a plain description, without AI. */
-export function readBrief(text: string): Partial<Brief> {
-  const t = text.toLowerCase();
-  const occasion = HINTS.find(([, r]) => r.test(t))?.[0];
-  const season = WEATHER.find(([, r]) => r.test(t))?.[0];
-  return { ...(occasion && { occasion }), ...(season && { season }) };
-}
-
-export const seasonNow = (month: number): Season => (month >= 5 && month <= 8 ? 'monsoon' : month >= 10 || month <= 1 ? 'winter' : 'summer');

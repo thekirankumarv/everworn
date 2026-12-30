@@ -1,16 +1,74 @@
-.list { display: grid; gap: 1rem; max-width: 46rem; }
-.list ol { padding-left: 1.25rem; display: grid; gap: 0.3rem; }
-.list a { color: var(--indigo); font-weight: 540; text-decoration: underline; text-underline-offset: 0.2em; }
-.row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.bad { color: var(--madder); font-weight: 520; }
-.bin { width: 100%; }
-.bin li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 3.5rem; }
-.bin :global(.chip) { background: var(--chalk); }
-.list a:global(.button) { color: var(--paper); text-decoration: none; }
-.address { padding: 0.7rem 1rem; border-radius: 0.8rem; background: var(--chalk); overflow-wrap: anywhere; }
-.foot { margin-top: 1.5rem; }
-.foot a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.2em; color: var(--soft); }
-.who { display: flex; align-items: center; gap: 0.9rem; }
-.who p { display: grid; overflow-wrap: anywhere; }
-.who strong { font-size: 1.15rem; }
-.who span { color: var(--soft); }
+.list {
+  display: grid;
+  gap: 1rem;
+  max-width: 46rem;
+}
+.list ol {
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.list a {
+  color: var(--indigo);
+  font-weight: 540;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.bad {
+  color: var(--madder);
+  font-weight: 520;
+}
+.bin {
+  width: 100%;
+}
+.bin li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.5rem;
+}
+.bin :global(.chip) {
+  background: var(--chalk);
+}
+.list a:global(.button) {
+  color: var(--paper);
+  text-decoration: none;
+}
+.address {
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  background: var(--chalk);
+  overflow-wrap: anywhere;
+}
+.foot {
+  margin-top: 1.5rem;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--soft);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.who p {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.who strong {
+  font-size: 1.15rem;
+}
+.who span {
+  color: var(--soft);
+}

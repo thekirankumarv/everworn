@@ -124,7 +124,12 @@ export function shadowMaterial(map: THREE.Texture) {
     fragmentShader: shadowFragment,
     transparent: true,
     depthWrite: false,
-    uniforms: { uMap: { value: map }, uOpacity: { value: 0.3 }, uBlur: { value: 3.5 }, uTint: { value: new THREE.Color('#1a1838') } },
+    uniforms: {
+      uMap: { value: map },
+      uOpacity: { value: 0.3 },
+      uBlur: { value: 3.5 },
+      uTint: { value: new THREE.Color('#1a1838') },
+    },
   });
 }
 
@@ -132,17 +137,16 @@ const loader = new THREE.TextureLoader();
 const cache = new Map<string, Promise<THREE.Texture>>();
 
 export function loadTexture(url: string) {
-  let t = cache.get(url);
-  if (!t) {
-    t = loader.loadAsync(url).then((tex) => {
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
-      tex.generateMipmaps = true;
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
-      return tex;
-    });
-    t.catch(() => cache.delete(url));
-    cache.set(url, t);
-  }
-  return t;
+  const cached = cache.get(url);
+  if (cached) return cached;
+  const loading = loader.loadAsync(url).then((texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 8;
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    return texture;
+  });
+  loading.catch(() => cache.delete(url));
+  cache.set(url, loading);
+  return loading;
 }

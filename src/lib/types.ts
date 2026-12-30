@@ -23,7 +23,6 @@ export interface Item {
   name: string;
   category: Category;
   kind: string;
-  /** Dominant colour as #rrggbb. */
   colour: string;
   pattern: string;
   fabric: string;

@@ -9,7 +9,8 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const fits = (page: Page) => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+const fits = (page: Page) =>
+  expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
 async function favourite(page: Page, name: string) {
   const heart = page.getByRole('button', { name: `Favourite ${name}` });
@@ -53,19 +54,28 @@ test('searches, filters and remembers favourites', async ({ page }) => {
   await favourite(page, 'Blue floral heels');
   await page.reload();
   await page.getByRole('button', { name: 'Favourites', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Favourite Blue floral heels' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Favourite Blue floral heels' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await fits(page);
 });
 
 test('cuts out a real photo and hangs it in the wardrobe', async ({ page }) => {
   await page.goto('/add');
   await page.setInputFiles('input[type=file]', 'e2e/fixtures/jeans-on-carpet.jpg');
-  await expect(page.getByRole('heading', { name: 'Tidy it up' })).toBeVisible({ timeout: process.env.LIVE ? 100_000 : 30_000 });
+  await expect(page.getByRole('heading', { name: 'Tidy it up' })).toBeVisible({
+    timeout: process.env.LIVE ? 100_000 : 30_000,
+  });
   await page.getByRole('button', { name: 'Looks good' }).click();
   const save = page.getByRole('button', { name: 'Hang it in my wardrobe' });
   await expect(save).toBeDisabled();
   await page.getByText('Fill this in with your own AI app').click();
-  await page.getByLabel('Paste the reply').fill('Here you go {"name":"Washed jeans","category":"bottom","kind":"jeans","fabric":"denim","occasions":["casual"],"seasons":["summer"]}');
+  await page
+    .getByLabel('Paste the reply')
+    .fill(
+      'Here you go {"name":"Washed jeans","category":"bottom","kind":"jeans","fabric":"denim","occasions":["casual"],"seasons":["summer"]}',
+    );
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Washed jeans');
   await fits(page);
   await save.click();
@@ -76,7 +86,11 @@ test('cuts out a real photo and hangs it in the wardrobe', async ({ page }) => {
 
 test('explains a file that is not a picture', async ({ page }) => {
   await page.goto('/add');
-  await page.setInputFiles('input[type=file]', { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nope') });
+  await page.setInputFiles('input[type=file]', {
+    name: 'broken.jpg',
+    mimeType: 'image/jpeg',
+    buffer: Buffer.from('nope'),
+  });
   await expect(page.getByRole('alert').filter({ hasText: 'can’t open that photo' })).toBeVisible();
 });
 
@@ -151,20 +165,30 @@ test('morphs the card picture into the product page', async ({ page }) => {
     const start = Document.prototype.startViewTransition;
     Document.prototype.startViewTransition = function (...args) {
       const transition = start.apply(this, args);
-      void transition.ready.then(() => document.getAnimations().forEach((a) => {
-        const name = (a.effect as KeyframeEffect).pseudoElement;
-        if (name) w.morphed.push(name);
-      }), () => {});
+      void transition.ready.then(
+        () =>
+          document.getAnimations().forEach((a) => {
+            const name = (a.effect as KeyframeEffect).pseudoElement;
+            if (name) w.morphed.push(name);
+          }),
+        () => {},
+      );
       return transition;
     };
   });
   await page.goto('/');
   const card = page.locator('a[href="/piece?id=sample-shirt1"]');
   await card.scrollIntoViewIfNeeded();
-  await expect.poll(() => card.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  await expect
+    .poll(() => card.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0))
+    .toBe(true);
   await card.click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { morphed: string[] }).morphed)).toContain('::view-transition-group(piece-sample-shirt1)');
-  const pieces = await page.evaluate(() => (window as unknown as { morphed: string[] }).morphed.filter((n) => n.includes('piece-')));
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { morphed: string[] }).morphed))
+    .toContain('::view-transition-group(piece-sample-shirt1)');
+  const pieces = await page.evaluate(() =>
+    (window as unknown as { morphed: string[] }).morphed.filter((n) => n.includes('piece-')),
+  );
   expect(pieces.filter((n) => !n.includes('sample-shirt1'))).toEqual([]);
 });
 
