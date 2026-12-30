@@ -1,0 +1,13 @@
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 2.75rem 1.25rem; }
+.looks li { display: grid; gap: 0.75rem; align-content: start; max-width: 32rem; }
+.name { width: 100%; min-height: 2.75rem; border: 0; border-bottom: 2px solid transparent; background: none; outline: 0; padding: 0; font: 560 1.6rem/1.1 var(--display); font-stretch: 88%; letter-spacing: -0.02em; }
+.name:hover { border-color: var(--mist); }
+.name:focus { border-color: var(--indigo); }
+.acts { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.title { display: flex; align-items: center; gap: 0.5rem; }
+.bin { flex: none; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; color: var(--soft); }
+.bin:hover { background: var(--paper); color: var(--madder); }
+.plan { display: flex; flex-wrap: wrap; align-items: end; gap: 0.6rem; }
+.warn, .note { color: var(--soft); }
+.none { display: grid; gap: 1.25rem; justify-items: start; max-width: 32rem; font-size: 1.125rem; color: var(--soft); }
+.none :global(.button) { color: var(--paper); font-size: 1rem; }

@@ -1,0 +1,33 @@
+.rows { display: grid; gap: 0.6rem; width: 100%; }
+.row { border-radius: 1.1rem; background: var(--chalk); interpolate-size: allow-keywords; }
+.row[data-on='true'] { background: #eaf6ef; box-shadow: inset 0 0 0 1.5px #a9d8bc; }
+.row::details-content { height: 0; overflow: clip; transition: height 0.35s var(--ease), content-visibility 0.35s allow-discrete; }
+.row[open]::details-content { height: auto; }
+.row > summary { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.8rem; min-height: 4.25rem; padding: 0.7rem 1rem 0.7rem 0.8rem; border-radius: 1.1rem; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+.row > summary::-webkit-details-marker { display: none; }
+.badge { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.8rem; background: var(--paper); color: var(--indigo); font: 600 1.25rem/1 var(--display); }
+.row[data-on='true'] .badge { background: #1f7a4d; color: #fff; }
+.name { display: grid; min-width: 0; line-height: 1.3; }
+.name strong { font-weight: 580; font-size: 1.08rem; }
+.name small { color: var(--soft); font-size: 0.9rem; }
+.tag { padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.85rem; font-weight: 560; white-space: nowrap; color: var(--soft); }
+.tag[data-kind='free'] { background: var(--paper); color: var(--indigo); }
+.tag[data-kind='on'] { background: var(--paper); color: #14532f; }
+.tag[data-kind='active'] { background: #14532f; color: #fff; }
+.arrow { color: var(--soft); transition: transform 0.35s var(--ease); }
+.row[open] > summary .arrow { transform: rotate(180deg); }
+.body { display: grid; gap: 1rem; justify-items: start; padding: 0.4rem 1rem 1.2rem; }
+.body form { display: grid; gap: 1rem; justify-items: start; width: 100%; }
+.body :global(.field) { width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.check { display: flex; gap: 0.9rem; align-items: start; cursor: pointer; }
+.check input { flex: none; width: 1.4rem; height: 1.4rem; margin: 0.15rem 0 0; accent-color: var(--indigo); }
+.bad { color: var(--madder); font-weight: 520; }
+@media (max-width: 760px) {
+  .row > summary { gap: 0.1rem 0.7rem; }
+  .badge { grid-row: 1 / span 2; }
+  .name { display: contents; }
+  .name small { grid-area: 2 / 2 / auto / span 2; }
+  .tag { grid-area: 1 / 3; }
+  .arrow { grid-area: 1 / 4 / span 2; }
+}

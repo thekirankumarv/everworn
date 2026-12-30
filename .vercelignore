@@ -1,0 +1,6 @@
+test-results
+playwright-report
+.env*
+/public/models/ort-*
+/public/sw.js
+/public/cutout.worker.js

@@ -1,0 +1,21 @@
+.brief { display: grid; gap: 0.9rem; margin-bottom: 2.5rem; }
+.say input { width: 100%; border: 0; border-bottom: 2px solid var(--ink); background: none; padding: 0.4rem 0; outline: 0; font: 520 clamp(1.5rem, 3.6vw, 2.6rem)/1.2 var(--display); font-stretch: 88%; letter-spacing: -0.02em; }
+.say input:focus { border-color: var(--indigo); }
+.say input::placeholder { color: color-mix(in srgb, var(--ink) 48%, transparent); }
+.word { text-transform: capitalize; }
+.looks { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2rem 1.25rem; }
+.looks li { display: grid; gap: 0.9rem; align-content: start; justify-items: start; max-width: 32rem; }
+.looks li > :first-child { width: 100%; }
+.names { color: var(--soft); min-height: 3em; }
+.swap { min-height: 3em; width: 100%; }
+.swap div { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.5rem 0; }
+.swap button { flex: none; width: 4.5rem; height: 4.5rem; padding: 0.4rem; border-radius: 1rem; background: var(--paper); transition: transform 0.35s var(--ease); }
+.swap button:hover { transform: translateY(-4px); }
+.swap img { width: 100%; height: 100%; object-fit: contain; }
+.more { margin-top: 2.5rem; }
+.none { display: grid; gap: 0.9rem; justify-items: start; padding: 2rem 0; max-width: 34rem; }
+.none h2 { font-size: 2rem; }
+.none p { color: var(--soft); }
+.acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.source { color: var(--soft); }
+.source button { color: var(--indigo); font-weight: 540; text-decoration: underline; text-underline-offset: 0.2em; min-height: 2.75rem; }

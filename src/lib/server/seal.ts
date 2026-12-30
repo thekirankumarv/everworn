@@ -1,0 +1,36 @@
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+/** Each purpose has its own key, so a value sealed for one use is never accepted for another. */
+export type Purpose = 'session' | 'client' | 'consent' | 'approved' | 'code' | 'access' | 'refresh';
+
+async function key(purpose: Purpose) {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters.');
+  const base = await crypto.subtle.importKey('raw', enc.encode(secret), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('everworn'), info: enc.encode(purpose) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+/** Encrypts a value so it can be handed to a browser or client instead of being kept in a database. */
+export async function seal(purpose: Purpose, data: object, seconds: number) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = enc.encode(JSON.stringify({ data, exp: Math.floor(Date.now() / 1000) + seconds }));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(purpose), body);
+  return Buffer.concat([iv, new Uint8Array(ct)]).toString('base64url');
+}
+
+/** Null when the value was altered, has expired or was sealed for something else. */
+export async function unseal<T>(purpose: Purpose, value: string | null | undefined): Promise<T | null> {
+  if (!value) return null;
+  const k = await key(purpose);
+  try {
+    const raw = Buffer.from(value, 'base64url');
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, k, raw.subarray(12));
+    const { data, exp } = JSON.parse(dec.decode(plain)) as { data: T; exp: number };
+    return exp > Date.now() / 1000 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export const nonce = () => Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString('base64url');
